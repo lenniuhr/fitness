@@ -44,6 +44,9 @@ function readDebugFlag(): boolean {
 
 export const debugEnabled = signal(readDebugFlag());
 
+/** Debug "Inspect": shows computed values (e1RM, fatigue score, level fractions) next to the UI. */
+export const inspectMode = signal(false);
+
 export function setDebugEnabled(on: boolean) {
   safeSet(DEBUG_KEY, on ? '1' : null);
   debugEnabled.value = on;

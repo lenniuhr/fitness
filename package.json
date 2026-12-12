@@ -14,11 +14,10 @@
   "dependencies": {
     "@preact/signals": "^2.12.0",
     "idb": "^8.0.4",
-    "preact": "^11.3.0"
+    "preact": "^10.29.8"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
-    "fake-indexeddb": "^6.2.9",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",

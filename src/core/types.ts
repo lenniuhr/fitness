@@ -149,6 +149,8 @@ export interface Settings {
   defaultRestSec: number;
   /** Target for the "3 of 4 this week" counter on the home screen. */
   weeklyTarget: number;
+  /** When the last JSON export was made, shown in Settings as a nudge to back up. */
+  lastExportAt?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
