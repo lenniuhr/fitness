@@ -6,14 +6,13 @@ import { fmtClock, fmtDate, fmtLevel } from '../../core/format';
 import { ANCHOR_LABELS, allAnchorStatuses, tierName } from '../../core/levels';
 import { basisOf, findLastTimes, targetMet, workingSets } from '../../core/suggest';
 import { entryStart } from '../../core/fatigue';
-import { summaryWorkoutId, workoutOpen, loggingEntryId } from '../../state/nav';
+import { summaryWorkoutId, workoutOpen } from '../../state/nav';
 import { bodyweight, exercises, exercisesById, workouts } from '../../state/store';
 
 export function Summary(props: { workoutId: string }) {
   const w = workouts.value.find((x) => x.id === props.workoutId);
   const close = () => {
     summaryWorkoutId.value = null;
-    loggingEntryId.value = null;
     workoutOpen.value = false;
   };
   if (!w) {

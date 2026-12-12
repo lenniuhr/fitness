@@ -10,7 +10,7 @@ import { pop, push } from '../../state/nav';
 import { deleteWorkout, exercisesById, inspectMode, saveWorkout, workouts } from '../../state/store';
 import { BodyIcon } from '../BodyIcon';
 import { ConfirmButton, Header, Stepper } from '../components';
-import { WEIGHT_STEP } from '../workout/LogExercise';
+import { WEIGHT_STEP } from '../workout/EntryCard';
 
 function toLocalInput(iso: string): string {
   const d = new Date(iso);

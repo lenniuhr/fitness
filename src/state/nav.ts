@@ -20,8 +20,6 @@ export const stacks = signal<Record<Tab, View[]>>({ train: [], history: [], plan
 
 /** The full-screen workout layer; closing it shrinks the workout to a bar above the tabs. */
 export const workoutOpen = signal(false);
-/** Inside the workout layer: the entry being logged, or null for the slot list. */
-export const loggingEntryId = signal<string | null>(null);
 /** Inside the workout layer: the summary shown after "Finish". */
 export const summaryWorkoutId = signal<string | null>(null);
 
@@ -42,7 +40,6 @@ export function selectTab(t: Tab) {
   window.scrollTo(0, 0);
 }
 
-export function openWorkout(entryId: string | null = null) {
-  loggingEntryId.value = entryId;
+export function openWorkout() {
   workoutOpen.value = true;
 }

@@ -1,12 +1,14 @@
-// The running workout as a full-screen layer: slots as a vertical list, drag
-// to reorder, "+" for exercises outside the plan, rest timer at the bottom,
-// "Finish" at the top. Shrinking it leaves a bar above the tabs, like a music
-// player.
+// The running workout as a full-screen layer, all on one level: every slot is a
+// card with its exercise choice and set rows, so picking, ticking and adding
+// sets never opens another screen. "Reorder" collapses the cards into short
+// draggable rows, "+" adds exercises outside the plan, the rest timer sits at
+// the bottom and "Finish" at the top. Shrinking the layer leaves a bar above
+// the tabs, like a music player.
 
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { fmtClock, fmtSet } from '../../core/format';
-import type { Entry } from '../../core/types';
-import { loggingEntryId, openWorkout, summaryWorkoutId, workoutOpen } from '../../state/nav';
+import type { Entry, Workout } from '../../core/types';
+import { openWorkout, summaryWorkoutId, workoutOpen } from '../../state/nav';
 import { remainingSec, rest } from '../../state/rest';
 import { activeWorkout, exercisesById, nowSec } from '../../state/store';
 import { addEntry, discardWorkout, finishWorkout, moveEntry } from '../../state/workout';
@@ -14,8 +16,8 @@ import { BodyIcon } from '../BodyIcon';
 import { ConfirmButton, Header } from '../components';
 import { DragList } from '../DragList';
 import { ExercisePicker } from '../ExercisePicker';
-import { IconChevron, IconDown, IconGrip, IconPlus } from '../icons';
-import { LogExercise } from './LogExercise';
+import { IconDown, IconGrip, IconPlus } from '../icons';
+import { EntryCard, entryDomId } from './EntryCard';
 import { RestBar } from './RestBar';
 import { Summary } from './Summary';
 
@@ -30,27 +32,65 @@ export function WorkoutLayer() {
       </div>
     );
   }
-  const w = activeWorkout.value;
-  if (!w) return null;
-  const entry = loggingEntryId.value ? w.entries.find((e) => e.id === loggingEntryId.value) : undefined;
+  if (!activeWorkout.value) return null;
   return (
     <div class="overlay">
-      <div class="overlay-inner">{entry ? <LogExercise entry={entry} workout={w} /> : <SlotList />}</div>
+      <div class="overlay-inner">
+        <WorkoutList />
+      </div>
       <RestBar />
     </div>
   );
 }
 
-function SlotList() {
+/**
+ * The entry being worked on: the one holding the most recently logged set,
+ * else the first entry with a chosen exercise. Only its next row is accented.
+ */
+function activeEntryId(w: Workout): string | undefined {
+  let id: string | undefined;
+  let latest = '';
+  for (const e of w.entries) {
+    for (const s of e.sets) {
+      if (s.loggedAt > latest) {
+        latest = s.loggedAt;
+        id = e.id;
+      }
+    }
+  }
+  return id ?? w.entries.find((e) => e.exerciseId)?.id;
+}
+
+function scrollToEntry(entryId: string, smooth: boolean) {
+  // After a render: the card may only exist once the state change has painted.
+  requestAnimationFrame(() => {
+    document.getElementById(entryDomId(entryId))?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+  });
+}
+
+function WorkoutList() {
   const w = activeWorkout.value!;
   const [picking, setPicking] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const elapsed = (nowSec.value - Date.parse(w.startedAt)) / 1000;
   const anySets = w.entries.some((e) => e.sets.length > 0);
+  const activeId = activeEntryId(w);
+
+  // Reopening the workout from the bar lands on the card being worked on,
+  // not on the top of a long list.
+  useEffect(() => {
+    if (activeId && activeId !== w.entries[0]?.id) scrollToEntry(activeId, false);
+  }, []);
 
   const finish = () => {
     const done = finishWorkout();
     if (done) summaryWorkoutId.value = done.id;
     else workoutOpen.value = false;
+  };
+
+  const startReorder = () => {
+    setReordering(true);
+    document.querySelector('.overlay')?.scrollTo({ top: 0 });
   };
 
   return (
@@ -72,35 +112,56 @@ function SlotList() {
           </button>
         }
       />
-      <DragList
-        items={w.entries}
-        keyOf={(e) => e.id}
-        onReorder={moveEntry}
-        handleIcon={<IconGrip size={20} />}
-        render={(entry, handle, dragging) => <SlotCard entry={entry} handle={handle} dragging={dragging} />}
-      />
+      {reordering ? (
+        // Full cards are too tall to drag on a phone screen, so reordering
+        // works on one short row per exercise.
+        <DragList
+          items={w.entries}
+          keyOf={(e) => e.id}
+          onReorder={moveEntry}
+          handleIcon={<IconGrip size={20} />}
+          render={(entry, handle, dragging) => <SlotRow entry={entry} handle={handle} dragging={dragging} />}
+        />
+      ) : (
+        w.entries.map((entry) => <EntryCard key={entry.id} entry={entry} workout={w} active={entry.id === activeId} />)
+      )}
       {w.entries.length === 0 && <div class="empty">Add the first exercise.</div>}
-      <div class="pad" style={{ marginTop: 16 }}>
-        <button class="btn ghost block" onClick={() => setPicking(true)}>
-          <IconPlus size={18} /> Add exercise
-        </button>
-      </div>
-      <div class="pad" style={{ marginTop: 32 }}>
-        {anySets ? (
-          <ConfirmButton label="Discard workout" confirmLabel="Tap again to delete every set of this workout" onConfirm={() => { discardWorkout(); workoutOpen.value = false; }} />
-        ) : (
-          <button class="btn danger block" onClick={() => { discardWorkout(); workoutOpen.value = false; }}>
-            Cancel workout
+      <div class="pad" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+        {reordering ? (
+          <button class="btn primary block" onClick={() => setReordering(false)}>
+            Done
           </button>
+        ) : (
+          <>
+            <button class="btn ghost" style={{ flex: 1 }} onClick={() => setPicking(true)}>
+              <IconPlus size={18} /> Add exercise
+            </button>
+            {w.entries.length > 1 && (
+              <button class="btn ghost" style={{ flex: 1 }} onClick={startReorder}>
+                <IconGrip size={18} /> Reorder
+              </button>
+            )}
+          </>
         )}
       </div>
+      {!reordering && (
+        <div class="pad" style={{ marginTop: 32 }}>
+          {anySets ? (
+            <ConfirmButton label="Discard workout" confirmLabel="Tap again to delete every set of this workout" onConfirm={() => { discardWorkout(); workoutOpen.value = false; }} />
+          ) : (
+            <button class="btn danger block" onClick={() => { discardWorkout(); workoutOpen.value = false; }}>
+              Cancel workout
+            </button>
+          )}
+        </div>
+      )}
       {picking && (
         <ExercisePicker
           title="Add exercise"
           onClose={() => setPicking(false)}
           onPick={(ex) => {
             setPicking(false);
-            loggingEntryId.value = addEntry(ex.id);
+            scrollToEntry(addEntry(ex.id), true);
           }}
         />
       )}
@@ -108,19 +169,16 @@ function SlotList() {
   );
 }
 
-function SlotCard(props: { entry: Entry; handle: preact.ComponentChildren; dragging: boolean }) {
+/** One short draggable row per exercise, used only while reordering. */
+function SlotRow(props: { entry: Entry; handle: preact.ComponentChildren; dragging: boolean }) {
   const { entry } = props;
   const ex = entry.exerciseId ? exercisesById.value.get(entry.exerciseId) : undefined;
   const working = entry.sets.filter((s) => !s.warmup);
   return (
     <div class={`slot-card ${props.dragging ? 'dragging' : ''}`}>
       {props.handle}
-      <button class="body" style={{ display: 'flex', alignItems: 'center', gap: 12 }} onClick={() => (loggingEntryId.value = entry.id)}>
-        {ex ? (
-          <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={44} />
-        ) : (
-          <span style={{ width: 44, height: 44, borderRadius: 10, border: '1px dashed var(--line)', flexShrink: 0 }} />
-        )}
+      <div class="body" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {ex ? <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={40} /> : <span class="icon-placeholder" style={{ width: 40, height: 40 }} />}
         <span style={{ flex: 1, minWidth: 0 }}>
           {ex ? <div class="name" style={{ fontWeight: 600 }}>{ex.name}</div> : <div class="pick">Pick an exercise</div>}
           <div class="small muted num" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -131,8 +189,7 @@ function SlotCard(props: { entry: Entry; handle: preact.ComponentChildren; dragg
                 : entry.pool.map((id) => exercisesById.value.get(id)?.name ?? '?').join(' / ')}
           </div>
         </span>
-        <IconChevron class="chev" />
-      </button>
+      </div>
     </div>
   );
 }
@@ -145,7 +202,7 @@ export function WorkoutBar() {
   const r = rest.value;
   const left = r ? remainingSec(r, nowSec.value) : null;
   return (
-    <button class="workout-bar" onClick={() => openWorkout(loggingEntryId.value)}>
+    <button class="workout-bar" onClick={() => openWorkout()}>
       <span class="pulse" />
       <span style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600 }}>{w.name}</div>

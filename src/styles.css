@@ -501,18 +501,49 @@ button.list-row:active {
   color: var(--faint);
 }
 
-/* ---------- logging an exercise ---------- */
+/* ---------- exercise cards: each slot logged in place in the workout list ---------- */
 
-.log-head {
+/* A thick band between cards separates exercises at a glance; the thin lines
+   inside a card separate its set rows. */
+.entry-card {
+  border-bottom: 8px solid var(--surface);
+  /* scrollIntoView stops below the sticky header instead of under it. */
+  scroll-margin-top: calc(56px + var(--safe-top));
+}
+.entry-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 8px 16px 12px;
+  gap: 12px;
+  padding: 14px 8px 8px 16px;
 }
-.log-head h2 {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.2;
+.entry-head .name {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.entry-head .pick {
+  color: var(--accent);
+}
+.icon-placeholder {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  flex-shrink: 0;
+}
+.add-set {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.add-set:active {
+  background: var(--surface);
 }
 
 .refs {

@@ -1,7 +1,10 @@
-// Logging one exercise: header with icon, name and the other pool exercises as
-// chips to swap; the two reference lines and today's suggestion; set rows
-// prefilled from last time so confirming a set is one tap, ± to adjust, the
-// keyboard only for odd values; partials and warmup as small toggles per row.
+// One exercise of the running workout, logged in place inside the workout list:
+// a head with icon, name and rep range; the pool exercises as chips while the
+// choice is still open; the two reference lines and today's suggestion; set
+// rows prefilled from last time so confirming a set is one tap, ± to adjust,
+// the keyboard only for odd values; partials and warmup as small toggles.
+// WHY in place: the user wants the whole workout on one level, so choosing,
+// ticking and adding sets never costs a navigation step mid-set.
 
 import { useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
@@ -10,13 +13,12 @@ import { fmtKg, fmtSet, fmtShortDate } from '../../core/format';
 import { epley } from '../../core/levels';
 import { basisOf, compareSet, findLastTimes, prefillRows, readyToGoUp, targetMet, workingSets, type PrefillRow, type Reference } from '../../core/suggest';
 import { BUCKET_LABELS, MUSCLE_LABELS, type Entry, type Exercise, type LoadType, type SetLog, type Workout } from '../../core/types';
-import { loggingEntryId } from '../../state/nav';
 import { exercisesById, inspectMode, workouts } from '../../state/store';
 import { deleteSet, logSet, pickExercise, removeEntry, updateSet, type SetInput } from '../../state/workout';
 import { BodyIcon } from '../BodyIcon';
-import { Header, Stepper } from '../components';
+import { Stepper } from '../components';
 import { ExercisePicker } from '../ExercisePicker';
-import { IconCheck, IconTrash } from '../icons';
+import { IconCheck, IconPlus, IconTrash } from '../icons';
 
 /** Weight steps per load type; the keyboard covers anything off this grid. */
 export const WEIGHT_STEP: Record<LoadType, number> = { barbell: 2.5, dumbbell: 2, machine: 2.5, cable: 2.5, bodyweight: 2.5 };
@@ -24,62 +26,61 @@ export const WEIGHT_STEP: Record<LoadType, number> = { barbell: 2.5, dumbbell: 2
 /** Lengthened partials stay allowed on machines and isolation work, but not on these lifts (spec "Partials"). */
 const NO_PARTIALS = new Set(['chest', 'hamstrings', 'quads']);
 
-export function LogExercise(props: { entry: Entry; workout: Workout }) {
+/** DOM id of an entry's card, so the list can scroll a card into view. */
+export const entryDomId = (entryId: string) => `entry-${entryId}`;
+
+/**
+ * @param active marks the entry the user is working on (the one with the most
+ * recent set); only its next row gets the accent, so a long list of cards
+ * still shows one obvious "tap here next".
+ */
+export function EntryCard(props: { entry: Entry; workout: Workout; active: boolean }) {
   const { entry, workout } = props;
   const ex = entry.exerciseId ? exercisesById.value.get(entry.exerciseId) : undefined;
   const [pickingOther, setPickingOther] = useState(false);
   const locked = entry.sets.length > 0;
   const poolExercises = entry.pool.map((id) => exercisesById.value.get(id)).filter((e): e is Exercise => !!e);
-  const showChips = poolExercises.length > 1 || !ex;
+  // Once a set is logged the exercise is fixed, so the chips would only be
+  // disabled noise; they show while the choice is still open.
+  const showChips = !locked && (poolExercises.length > 1 || !ex);
 
   return (
-    <div>
-      <Header
-        back={() => (loggingEntryId.value = null)}
-        title={<span class="muted" style={{ fontWeight: 500, fontSize: 15 }}>{`${entry.repMin}–${entry.repMax} reps`}</span>}
-        right={
-          !locked && (
-            <button
-              class="icon-btn"
-              aria-label="Remove from this workout"
-              onClick={() => {
-                removeEntry(entry.id);
-                loggingEntryId.value = null;
-              }}
-            >
-              <IconTrash size={20} />
-            </button>
-          )
-        }
-      />
-      {ex && (
-        <div class="log-head">
-          <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={56} />
-          <div style={{ minWidth: 0 }}>
-            <h2>{ex.name}</h2>
-            <div class="small muted">
-              {MUSCLE_LABELS[ex.primary]}
-              {ex.secondary.length > 0 && ` · ${ex.secondary.map((m) => MUSCLE_LABELS[m]).join(', ')}`}
-            </div>
+    <section class="entry-card" id={entryDomId(entry.id)}>
+      <div class="entry-head">
+        {ex ? (
+          <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={44} />
+        ) : (
+          <span class="icon-placeholder" />
+        )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {ex ? <div class="name">{ex.name}</div> : <div class="name pick">Pick an exercise</div>}
+          <div class="small muted">
+            {entry.repMin}–{entry.repMax} reps
+            {ex && ` · ${MUSCLE_LABELS[ex.primary]}`}
           </div>
         </div>
-      )}
+        {!locked && (
+          <button class="icon-btn" aria-label="Remove from this workout" onClick={() => removeEntry(entry.id)}>
+            <IconTrash size={18} />
+          </button>
+        )}
+      </div>
       {showChips && (
-        <div class="pad" style={{ marginBottom: 8 }}>
-          {!ex && <h2 style={{ margin: '8px 0 12px', fontSize: 22 }}>Pick an exercise</h2>}
+        <div class="pad" style={{ paddingBottom: 8 }}>
+          {/* One scrolling line once an exercise is chosen; wrapped while nothing is, so every option is visible. */}
           <div class={`chips ${ex ? 'scroll' : ''}`}>
             {poolExercises.map((p) => (
-              <button key={p.id} class={`chip ${p.id === ex?.id ? 'on' : ''}`} disabled={locked && p.id !== ex?.id} onClick={() => pickExercise(entry.id, p.id)}>
+              <button key={p.id} class={`chip ${p.id === ex?.id ? 'on' : ''}`} onClick={() => pickExercise(entry.id, p.id)}>
                 {p.name}
               </button>
             ))}
-            <button class="chip" disabled={locked} onClick={() => setPickingOther(true)}>
+            <button class="chip" onClick={() => setPickingOther(true)}>
               Other…
             </button>
           </div>
         </div>
       )}
-      {ex && <LogBody key={ex.id} entry={entry} workout={workout} ex={ex} />}
+      {ex && <LogBody key={ex.id} entry={entry} workout={workout} ex={ex} active={props.active} />}
       {pickingOther && (
         <ExercisePicker
           title="Do instead"
@@ -90,7 +91,7 @@ export function LogExercise(props: { entry: Entry; workout: Workout }) {
           }}
         />
       )}
-    </div>
+    </section>
   );
 }
 
@@ -107,7 +108,7 @@ function setsSummary(ref: Reference): string {
     .join(' · ');
 }
 
-function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise }) {
+function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; active: boolean }) {
   const { entry, workout, ex } = props;
   const nowIso = clock.nowIso();
   // Before the first set the bucket is a live prediction; after it, the stored value.
@@ -220,7 +221,7 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise }) {
               label={label}
               row={r}
               logged={false}
-              next={i === 0}
+              next={props.active && i === 0}
               cmp={null}
               step={step}
               minWeight={minWeight}
@@ -232,14 +233,9 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise }) {
           );
         })}
       </div>
-      <div class="pad" style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-        <button class="btn ghost" style={{ flex: 1 }} onClick={addRow}>
-          Add set
-        </button>
-        <button class="btn" style={{ flex: 1 }} onClick={() => (loggingEntryId.value = null)}>
-          Back to list
-        </button>
-      </div>
+      <button class="add-set" onClick={addRow}>
+        <IconPlus size={16} /> Add set
+      </button>
     </div>
   );
 }
