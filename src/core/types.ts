@@ -1,0 +1,157 @@
+// Domain types shared by the logic, the storage layer and the export format.
+// Every record carries a stable string id: names change, ids never do, so the
+// history and the JSON export survive renames (spec: "never derived from the name").
+
+/** Muscles used by the fatigue model and the body icons. */
+export const MUSCLES = [
+  'chest',
+  'shoulders', // front delts; the "Shoulders" level group
+  'sideDelts',
+  'upperBack', // traps, rhomboids, rear delts
+  'lats',
+  'lowerBack',
+  'biceps',
+  'triceps',
+  'forearms',
+  'abs',
+  'quads',
+  'hamstrings',
+  'glutes',
+  'calves',
+] as const;
+export type MuscleId = (typeof MUSCLES)[number];
+
+export const MUSCLE_LABELS: Record<MuscleId, string> = {
+  chest: 'Chest',
+  shoulders: 'Front delts',
+  sideDelts: 'Side delts',
+  upperBack: 'Upper back',
+  lats: 'Lats',
+  lowerBack: 'Lower back',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Forearms',
+  abs: 'Abs',
+  quads: 'Quads',
+  hamstrings: 'Hamstrings',
+  glutes: 'Glutes',
+  calves: 'Calves',
+};
+
+/**
+ * How the logged weight is meant. It also picks the equipment glyph.
+ * barbell: total including the bar. dumbbell: per dumbbell.
+ * machine / cable: the stack or plate number. bodyweight: added weight, negative = assisted.
+ */
+export const LOAD_TYPES = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight'] as const;
+export type LoadType = (typeof LOAD_TYPES)[number];
+
+export const LOAD_TYPE_LABELS: Record<LoadType, string> = {
+  barbell: 'Barbell, total weight',
+  dumbbell: 'Dumbbell, per dumbbell',
+  machine: 'Machine',
+  cable: 'Cable',
+  bodyweight: 'Bodyweight plus added weight',
+};
+
+/** The eight level groups, each with exactly one fixed anchor lift. */
+export const ANCHORS = ['chest', 'lats', 'upperBack', 'shoulders', 'quads', 'hamstrings', 'biceps', 'triceps'] as const;
+export type AnchorId = (typeof ANCHORS)[number];
+
+export type Bucket = 'fresh' | 'pre' | 'fatigued';
+
+export const BUCKET_LABELS: Record<Bucket, string> = {
+  fresh: 'fresh',
+  pre: 'pre-fatigued',
+  fatigued: 'fatigued',
+};
+
+export interface Exercise {
+  id: string;
+  name: string;
+  primary: MuscleId;
+  /** Each secondary counts 0.5 in the fatigue vector; flat on purpose (spec). */
+  secondary: MuscleId[];
+  loadType: LoadType;
+  /** Set only on the eight anchor lifts, which are locked in the editor. */
+  anchor?: AnchorId;
+  createdAt: string;
+}
+
+export interface Slot {
+  id: string;
+  /** Pool of allowed exercises; the same exercise may sit in several pools. */
+  exerciseIds: string[];
+  repMin: number;
+  repMax: number;
+  /** Overrides the default rest time when set. */
+  restSec?: number;
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  slots: Slot[];
+  order: number;
+  createdAt: string;
+}
+
+export interface SetLog {
+  id: string;
+  /** kg; per dumbbell for dumbbell lifts, added weight (negative = assisted) for bodyweight lifts. */
+  weight: number;
+  /** Full reps only. */
+  reps: number;
+  /** Optional partial reps; shown, but ignored by suggestions and levels. */
+  partials?: number;
+  warmup: boolean;
+  loggedAt: string;
+}
+
+/**
+ * One position in a workout. It starts as a planned slot (pool, no exercise
+ * picked yet) and becomes a logged exercise once an exercise is chosen and sets
+ * come in. Keeping both in one record means reordering slots during a workout
+ * never separates a slot from its sets.
+ */
+export interface Entry {
+  id: string;
+  /** The template slot this entry came from; absent for exercises added on the fly. */
+  slotId?: string;
+  pool: string[];
+  exerciseId?: string;
+  repMin: number;
+  repMax: number;
+  restSec?: number;
+  /** Raw pre-fatigue score, stored so the buckets can be re-cut later. */
+  fatigueScore?: number;
+  fatigueBucket?: Bucket;
+  sets: SetLog[];
+}
+
+export interface Workout {
+  id: string;
+  name: string;
+  templateId?: string;
+  startedAt: string;
+  /** Absent while the workout is running. */
+  finishedAt?: string;
+  entries: Entry[];
+}
+
+export interface BodyweightEntry {
+  id: string;
+  date: string;
+  kg: number;
+}
+
+export interface Settings {
+  defaultRestSec: number;
+  /** Target for the "3 of 4 this week" counter on the home screen. */
+  weeklyTarget: number;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  defaultRestSec: 120,
+  weeklyTarget: 4,
+};

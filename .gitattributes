@@ -1,0 +1,4 @@
+# Keep LF in the repository and the working copy, so Windows checkouts and the
+# GitHub Pages build see identical files and git stops warning about CRLF.
+* text=auto eol=lf
+*.png binary
