@@ -23,6 +23,11 @@ export const IconDown = (p: P) => (
     <path d="M5 9l7 7 7-7" />
   </Svg>
 );
+export const IconOpen = (p: P) => (
+  <Svg {...p}>
+    <path d="M5 15l7-7 7 7" />
+  </Svg>
+);
 export const IconChevron = (p: P) => (
   <Svg size={16} {...p}>
     <path d="M9 5l7 7-7 7" />

@@ -16,7 +16,7 @@ import { BodyIcon } from '../BodyIcon';
 import { ConfirmButton, Header } from '../components';
 import { DragList } from '../DragList';
 import { ExercisePicker } from '../ExercisePicker';
-import { IconDown, IconGrip, IconPlus } from '../icons';
+import { IconDown, IconGrip, IconOpen, IconPlus, IconTrash } from '../icons';
 import { EntryCard, entryDomId } from './EntryCard';
 import { RestBar } from './RestBar';
 import { Summary } from './Summary';
@@ -194,25 +194,72 @@ function SlotRow(props: { entry: Entry; handle: preact.ComponentChildren; draggi
   );
 }
 
-/** The shrunken workout above the tabs. */
+/**
+ * The shrunken workout above the tabs: open on the left, delete on the right.
+ * WHY deleting asks first: the bar sits right above the tabs, where a stray
+ * thumb would otherwise wipe every set of the running workout. The question
+ * replaces the bar content and goes away by itself after a few seconds.
+ */
 export function WorkoutBar() {
+  const [asking, setAsking] = useState(false);
   const w = activeWorkout.value;
-  if (!w || workoutOpen.value) return null;
+  const visible = !!w && !workoutOpen.value;
+
+  useEffect(() => {
+    if (!asking) return;
+    const t = setTimeout(() => setAsking(false), 5000);
+    return () => clearTimeout(t);
+  }, [asking]);
+  // Opening the workout while the question shows must not leave it waiting here.
+  useEffect(() => {
+    if (!visible) setAsking(false);
+  }, [visible]);
+
+  if (!w || !visible) return null;
+
+  if (asking) {
+    return (
+      <div class="workout-bar">
+        <span style={{ flex: 1, minWidth: 0, paddingLeft: 16, fontWeight: 600 }}>Delete this workout?</span>
+        <button class="btn small ghost" onClick={() => setAsking(false)}>
+          Keep
+        </button>
+        <button
+          class="btn small danger"
+          style={{ marginRight: 10 }}
+          onClick={() => {
+            setAsking(false);
+            discardWorkout();
+          }}
+        >
+          Delete
+        </button>
+      </div>
+    );
+  }
+
   const elapsed = (nowSec.value - Date.parse(w.startedAt)) / 1000;
   const r = rest.value;
   const left = r ? remainingSec(r, nowSec.value) : null;
   return (
-    <button class="workout-bar" onClick={() => openWorkout()}>
-      <span class="pulse" />
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 600 }}>{w.name}</div>
-        <div class="small muted num">{fmtClock(elapsed)}</div>
-      </span>
-      {left !== null && (
-        <span class={`num ${left <= 0 ? 'accent' : ''}`} style={{ fontSize: 20, fontWeight: 700 }}>
-          {left <= 0 ? `+${fmtClock(-left)}` : fmtClock(left)}
+    <div class="workout-bar">
+      {/* Everything except the trash opens the workout, so the target stays large. */}
+      <button class="open" onClick={() => openWorkout()} aria-label={`Open ${w.name}`}>
+        <IconOpen size={22} />
+        <span class="pulse" />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <div class="name">{w.name}</div>
+          <div class="small muted num">{fmtClock(elapsed)}</div>
         </span>
-      )}
-    </button>
+        {left !== null && (
+          <span class={`num ${left <= 0 ? 'accent' : ''}`} style={{ fontSize: 20, fontWeight: 700 }}>
+            {left <= 0 ? `+${fmtClock(-left)}` : fmtClock(left)}
+          </span>
+        )}
+      </button>
+      <button class="icon-btn danger" onClick={() => setAsking(true)} aria-label="Delete workout">
+        <IconTrash size={20} />
+      </button>
+    </div>
   );
 }

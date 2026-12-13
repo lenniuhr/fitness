@@ -149,6 +149,10 @@ button:disabled {
   border-radius: 22px;
   color: var(--text);
 }
+/* Every control that deletes something is red, in all screens. */
+.icon-btn.danger {
+  color: var(--danger);
+}
 .icon-btn:active {
   background: var(--surface-2);
 }
@@ -376,20 +380,53 @@ button.list-row:active {
   max-width: 464px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   height: 56px;
-  padding: 0 16px;
+  padding-right: 4px;
   border-radius: 16px;
   background: var(--surface-2);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   text-align: left;
 }
+.workout-bar .open {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 14px;
+  text-align: left;
+}
+.workout-bar .open > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.workout-bar .name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .workout-bar .pulse {
   width: 8px;
   height: 8px;
   border-radius: 4px;
+  flex-shrink: 0;
   background: var(--accent);
   box-shadow: 0 0 10px var(--accent);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workout-bar .pulse {
+    animation: none;
+  }
 }
 
 /* ---------- full-screen workout layer ---------- */
