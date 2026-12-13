@@ -60,7 +60,7 @@ export function TemplateEditor(props: { id: string }) {
                 <div class="row-between">
                   <span class="tiny muted">SLOT {i + 1}</span>
                   <button
-                    class="icon-btn"
+                    class="icon-btn danger"
                     style={{ minWidth: 32, height: 32 }}
                     aria-label="Delete slot"
                     onClick={() => save({ ...t, slots: t.slots.filter((s) => s.id !== slot.id) })}
@@ -72,7 +72,7 @@ export function TemplateEditor(props: { id: string }) {
                   {slot.exerciseIds.map((id) => (
                     <span key={id} class="chip on">
                       {exercisesById.value.get(id)?.name ?? 'Unknown'}
-                      <button aria-label="Remove from pool" onClick={() => updateSlot(slot.id, { exerciseIds: slot.exerciseIds.filter((x) => x !== id) })}>
+                      <button class="danger" aria-label="Remove from pool" onClick={() => updateSlot(slot.id, { exerciseIds: slot.exerciseIds.filter((x) => x !== id) })}>
                         <IconClose size={14} />
                       </button>
                     </span>

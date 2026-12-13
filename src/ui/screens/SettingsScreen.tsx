@@ -22,6 +22,7 @@ import {
   updateSettings,
 } from '../../state/store';
 import { Header, Stepper } from '../components';
+import { IconClose } from '../icons';
 
 const APP_VERSION = '0.1.0';
 
@@ -117,8 +118,8 @@ export function SettingsScreen() {
             <span class="num" style={{ fontWeight: 600 }}>
               {fmtKg(b.kg)} kg
             </span>
-            <button class="icon-btn" aria-label="Delete entry" onClick={() => deleteBodyweight(b.id)}>
-              ×
+            <button class="icon-btn danger" aria-label="Delete entry" onClick={() => deleteBodyweight(b.id)}>
+              <IconClose size={16} />
             </button>
           </div>
         ))}

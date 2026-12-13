@@ -17,9 +17,6 @@ export function RestBar() {
             <div class="tiny muted">REST</div>
             <div class="time num">{fmtClock(def)}</div>
           </div>
-          <div class="small faint" style={{ flex: 1 }}>
-            Starts when you log a set
-          </div>
           <button class="btn small ghost" onClick={() => startRest(def)}>
             Start
           </button>

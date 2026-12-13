@@ -52,7 +52,7 @@ export function EntryCard(props: { entry: Entry; workout: Workout }) {
           </div>
         </div>
         {!locked && (
-          <button class="icon-btn" aria-label="Remove from this workout" onClick={() => removeEntry(entry.id)}>
+          <button class="icon-btn danger" aria-label="Remove from this workout" onClick={() => removeEntry(entry.id)}>
             <IconTrash size={18} />
           </button>
         )}
