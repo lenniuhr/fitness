@@ -583,22 +583,11 @@ button.list-row:active {
   background: var(--surface);
 }
 
-.refs {
-  padding: 4px 16px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.go-up {
+  padding: 0 16px 8px;
+  color: var(--accent);
   font-size: 14px;
-}
-.ref-line {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-.ref-line .label {
-  min-width: 108px;
-  color: var(--muted);
-  font-size: 13px;
+  font-weight: 600;
 }
 
 .hint {
@@ -624,11 +613,34 @@ button.list-row:active {
   padding: 8px 16px;
   border-bottom: 1px solid var(--line);
 }
+/* The running workout has two columns more than a finished one: the recent best of the set, and the check. */
+.set-row.log {
+  /* Weight gets more room than reps: "102.5" has to fit on a narrow phone. */
+  grid-template-columns: 40px 74px 1.3fr 1fr 32px 44px;
+  gap: 6px;
+}
+.set-row.head {
+  padding-top: 0;
+  padding-bottom: 6px;
+  border-bottom: none;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.set-row .prev {
+  text-align: center;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--muted);
+}
 .set-row.logged {
   background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
 }
 .set-row .icon-btn {
-  min-width: 36px;
+  min-width: 32px;
 }
 
 /* The set number is a button (tap for warmup), so it gets a surface of its own. */
@@ -714,6 +726,10 @@ button.list-row:active {
   line-height: 1.15;
   appearance: textfield;
   -moz-appearance: textfield;
+}
+.num-field input:only-child {
+  height: 42px;
+  padding: 0;
 }
 .num-field input::-webkit-inner-spin-button,
 .num-field input::-webkit-outer-spin-button {

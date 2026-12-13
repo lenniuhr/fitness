@@ -37,7 +37,7 @@ export function Header(props: { title?: ComponentChildren; back?: boolean | (() 
  * WHY the input is uncontrolled: writing the parsed number back while typing
  * would eat the dot of "77." and the minus of "-".
  */
-export function NumberField(props: { value: number; unit: string; label: string; min?: number; integer?: boolean; onChange: (v: number) => void }) {
+export function NumberField(props: { value: number; unit?: string; label: string; min?: number; integer?: boolean; onChange: (v: number) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const before = useRef(props.value);
   const justFocused = useRef(false);
@@ -88,7 +88,7 @@ export function NumberField(props: { value: number; unit: string; label: string;
           if (e.key === 'Enter') ref.current?.blur();
         }}
       />
-      <span class="unit">{props.unit}</span>
+      {props.unit && <span class="unit">{props.unit}</span>}
     </label>
   );
 }

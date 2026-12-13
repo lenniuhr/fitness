@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basisOf, compareSet, findLastTimes, prefillRows, readyToGoUp, targetMet } from './suggest';
+import { basisOf, bestPerSet, compareSet, findLastTimes, prefillRows, readyToGoUp, sessionsOf, targetMet } from './suggest';
 import type { Bucket, SetLog, Workout } from './types';
 
 function s(weight: number, reps: number, at: string, warmup = false): SetLog {
@@ -76,6 +76,32 @@ describe('ready to go up', () => {
   });
 });
 
+describe('previous: the best of each set', () => {
+  const sessions = (...w: Workout[]) => sessionsOf(w, 'bench', '2026-12-08T00:00:00.000Z');
+  const numbers = (sets: SetLog[]) => sets.map((x) => [x.weight, x.reps]);
+
+  it('takes the best of every set position on its own, not one best session', () => {
+    const refs = sessions(workout('a', '2026-12-01', 'fresh', [[40, 10, true], [80, 11], [80, 8]]), workout('b', '2026-12-04', 'fresh', [[80, 10], [80, 9]]));
+    expect(numbers(bestPerSet(refs, 'fresh'))).toEqual([[80, 11], [80, 9]]);
+  });
+
+  it('looks at the same fatigue state and falls back to any state per set', () => {
+    const refs = sessions(workout('a', '2026-12-01', 'fresh', [[80, 11], [80, 9], [80, 8]]), workout('b', '2026-12-04', 'fatigued', [[75, 10], [75, 9]]));
+    expect(numbers(bestPerSet(refs, 'fatigued'))).toEqual([[75, 10], [75, 9], [80, 8]]);
+  });
+
+  it('forgets sets older than 8 weeks before the most recent session', () => {
+    const refs = sessions(workout('old', '2026-09-01', 'fresh', [[100, 10]]), workout('new', '2026-12-01', 'fresh', [[80, 11]]));
+    expect(numbers(bestPerSet(refs, 'fresh'))).toEqual([[80, 11]]);
+    // After a long break the window hangs off the last session, so it is never empty.
+    expect(numbers(bestPerSet(sessions(workout('old', '2026-03-01', 'fresh', [[100, 10]])), 'fresh'))).toEqual([[100, 10]]);
+  });
+
+  it('is empty without history', () => {
+    expect(bestPerSet([], 'fresh')).toEqual([]);
+  });
+});
+
 describe('one more rep somewhere', () => {
   const basis = basisOf(findLastTimes(history, 'bench', 'fresh', '2026-12-08T00:00:00.000Z'));
 
@@ -85,6 +111,13 @@ describe('one more rep somewhere', () => {
     expect(compareSet({ weight: 80, reps: 10 }, { weight: 80, reps: 11 })).toBe('worse');
     expect(compareSet({ weight: 85, reps: 10 }, { weight: 80, reps: 11 })).toBe('better');
     expect(compareSet({ weight: 80, reps: 10 }, undefined)).toBe('new');
+  });
+
+  it('judges a trade of weight against reps by estimated strength, in both directions', () => {
+    expect(compareSet({ weight: 77.5, reps: 12 }, { weight: 80, reps: 8 })).toBe('better');
+    expect(compareSet({ weight: 80, reps: 8 }, { weight: 77.5, reps: 12 })).toBe('worse');
+    // Pull-ups at 88 kg: 5 kg more for 5 reps less is a step back once the body counts.
+    expect(compareSet({ weight: 5, reps: 6 }, { weight: 0, reps: 11 }, 88)).toBe('worse');
   });
 
   it('is met by one extra rep on any working set', () => {

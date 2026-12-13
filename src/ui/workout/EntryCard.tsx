@@ -1,8 +1,8 @@
 // One exercise of the running workout, logged in place inside the workout list:
 // a head with icon, name and rep range; the pool exercises as chips while the
-// choice is still open; the two reference lines; set rows prefilled from last
-// time so confirming a set is one tap. Weight and reps are typed, and tapping
-// the set number turns the set into a warmup and back.
+// choice is still open; set rows with the recent best of that set beside the
+// numbers of last time, so confirming a set is one tap. Weight and reps are
+// typed, and tapping the set number turns the set into a warmup and back.
 // WHY in place: the user wants the whole workout on one level, so choosing,
 // ticking and adding sets never costs a navigation step mid-set.
 
@@ -10,10 +10,10 @@ import { useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
 import { entryStart, preFatigue } from '../../core/fatigue';
 import { fmtKg, fmtSet, fmtShortDate } from '../../core/format';
-import { epley } from '../../core/levels';
-import { basisOf, compareSet, findLastTimes, prefillRows, readyToGoUp, workingSets, type PrefillRow, type Reference } from '../../core/suggest';
+import { bodyweightAt, DEFAULT_BODYWEIGHT, epley } from '../../core/levels';
+import { basisOf, bestPerSet, compareSet, findLastTimes, prefillRows, readyToGoUp, sessionsOf, type PrefillRow } from '../../core/suggest';
 import { BUCKET_LABELS, MUSCLE_LABELS, type Entry, type Exercise, type Workout } from '../../core/types';
-import { exercisesById, inspectMode, workouts } from '../../state/store';
+import { bodyweight, exercisesById, inspectMode, workouts } from '../../state/store';
 import { deleteSet, logSet, pickExercise, removeEntry, updateSet, type SetInput } from '../../state/workout';
 import { BodyIcon } from '../BodyIcon';
 import { NumberField } from '../components';
@@ -35,6 +35,9 @@ export function EntryCard(props: { entry: Entry; workout: Workout }) {
   // Once a set is logged the exercise is fixed, so the chips would only be
   // disabled noise; they show while the choice is still open.
   const showChips = !locked && (poolExercises.length > 1 || !ex);
+  // Before the first set the fatigue state is a live prediction; after it, the stored value.
+  const fatigue: Fatigue | undefined =
+    ex && (locked ? { score: entry.fatigueScore ?? 0, bucket: entry.fatigueBucket ?? 'fresh' } : preFatigue(workout, entry, ex, exercisesById.value, clock.nowIso()));
 
   return (
     <section class="entry-card" id={entryDomId(entry.id)}>
@@ -49,6 +52,8 @@ export function EntryCard(props: { entry: Entry; workout: Workout }) {
           <div class="small muted">
             {entry.repMin}–{entry.repMax} reps
             {ex && ` · ${MUSCLE_LABELS[ex.primary]}`}
+            {/* Named only when it matters: it explains why "Previous" is below the all-time best of a fresh day. */}
+            {fatigue && fatigue.bucket !== 'fresh' && ` · ${BUCKET_LABELS[fatigue.bucket]}`}
           </div>
         </div>
         {!locked && (
@@ -72,7 +77,7 @@ export function EntryCard(props: { entry: Entry; workout: Workout }) {
           </div>
         </div>
       )}
-      {ex && <LogBody key={ex.id} entry={entry} workout={workout} ex={ex} />}
+      {ex && fatigue && <LogBody key={ex.id} entry={entry} workout={workout} ex={ex} fatigue={fatigue} />}
       {pickingOther && (
         <ExercisePicker
           title="Do instead"
@@ -86,6 +91,8 @@ export function EntryCard(props: { entry: Entry; workout: Workout }) {
     </section>
   );
 }
+
+type Fatigue = ReturnType<typeof preFatigue>;
 
 /**
  * One line of the set list. It is open until it is ticked; then `setId` points
@@ -106,23 +113,14 @@ let addedRows = 0;
  */
 const keptRows = new Map<string, Row[]>();
 
-function setsSummary(ref: Reference): string {
-  return workingSets(ref.sets)
-    .map((s) => fmtSet(s.weight, s.reps))
-    .join(' · ');
-}
-
-function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise }) {
-  const { entry, workout, ex } = props;
-  const nowIso = clock.nowIso();
-  // Before the first set the bucket is a live prediction; after it, the stored value.
-  const fatigue = entry.sets.length
-    ? { score: entry.fatigueScore ?? 0, bucket: entry.fatigueBucket ?? 'fresh' }
-    : preFatigue(workout, entry, ex, exercisesById.value, nowIso);
-  const at = entryStart(entry) ?? nowIso;
-  const last = findLastTimes(workouts.value, ex.id, fatigue.bucket, at, workout.id);
-  const basis = basisOf(last);
-  const basisWorking = basis ? workingSets(basis.sets) : [];
+function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; fatigue: Fatigue }) {
+  const { entry, workout, ex, fatigue } = props;
+  const at = entryStart(entry) ?? clock.nowIso();
+  // Two sources on purpose: the fields start from last time, which is what today
+  // most likely looks like, while "Previous" shows the best to beat.
+  const basis = basisOf(findLastTimes(workouts.value, ex.id, fatigue.bucket, at, workout.id));
+  const bodyLoad = ex.loadType === 'bodyweight' ? (bodyweightAt(bodyweight.value, at) ?? DEFAULT_BODYWEIGHT) : 0;
+  const previous = bestPerSet(sessionsOf(workouts.value, ex.id, at, workout.id), fatigue.bucket, bodyLoad);
 
   // WHY null until the first change: every card exists from the start of the
   // workout, and the fatigue prediction (and with it "last time") still changes
@@ -171,57 +169,35 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise }) {
 
   return (
     <div>
-      <div class="refs">
-        <div class="ref-line">
-          <span class="label">Same state</span>
-          <span>
-            <span class={`badge ${fatigue.bucket === 'fresh' ? '' : 'warn'}`}>{BUCKET_LABELS[fatigue.bucket]}</span>{' '}
-            {last.sameBucket ? (
-              <span class="num">
-                <span class="muted">{fmtShortDate(last.sameBucket.at)}</span> {setsSummary(last.sameBucket)}
-              </span>
-            ) : (
-              <span class="faint">none yet</span>
-            )}
-          </span>
+      {/* The one suggestion that stays: it is the signal to pick a heavier weight today. */}
+      {goUp && <div class="go-up num">Ready to go up: set 1 reached {entry.repMax}</div>}
+      {inspectMode.value && (
+        <div class="inspect pad">
+          fatigue score {fatigue.score.toFixed(2)} · bucket {fatigue.bucket} · prefill from {basis ? `${basis.bucket} ${fmtShortDate(basis.at)}` : 'none'}
         </div>
-        {last.anywhere && last.anywhere !== last.sameBucket && (
-          <div class="ref-line">
-            <span class="label">Last time</span>
-            <span>
-              <span class="badge">{BUCKET_LABELS[last.anywhere.bucket]}</span>{' '}
-              <span class="num">
-                <span class="muted">{fmtShortDate(last.anywhere.at)}</span> {setsSummary(last.anywhere)}
-              </span>
-            </span>
-          </div>
-        )}
-        {/* The one suggestion that stays: it is the signal to pick a heavier weight today. */}
-        {goUp && (
-          <div class="ref-line accent">
-            <span class="label">Ready to go up</span>
-            <span class="num">set 1 reached {entry.repMax}</span>
-          </div>
-        )}
-        {inspectMode.value && (
-          <div class="inspect">
-            fatigue score {fatigue.score.toFixed(2)} · bucket {fatigue.bucket} · basis {basis ? `${basis.bucket} ${fmtShortDate(basis.at)}` : 'none'}
-          </div>
-        )}
-      </div>
+      )}
 
+      {/* One header per card names the columns, so the rows hold numbers only. */}
+      <div class="set-row log head">
+        <span>Set</span>
+        <span>Previous</span>
+        <span>kg</span>
+        <span>Reps</span>
+      </div>
       <div style={{ borderTop: '1px solid var(--line)' }}>
         {rows.map((r) => {
           const set = entry.sets.find((s) => s.id === r.setId);
           const { weight, reps, warmup } = set ?? r;
           const no = warmup ? null : ++workingNo;
+          const prev = no ? previous[no - 1] : undefined;
           const change = (patch: Partial<SetInput>) => (set ? updateSet(entry.id, set.id, patch) : patchRow(r.key, patch));
           return (
             <div key={r.key}>
-              <div class={`set-row ${set ? 'logged' : ''}`}>
-                <SetNumber no={no} cmp={set && no ? compareSet(set, basisWorking[no - 1]) : null} onToggleWarmup={() => change({ warmup: !warmup })} />
-                <NumberField label="Weight" unit="kg" value={weight} min={minWeightOf(ex)} onChange={(v) => change({ weight: v })} />
-                <NumberField label="Reps" unit="reps" integer value={reps} onChange={(v) => change({ reps: v })} />
+              <div class={`set-row log ${set ? 'logged' : ''}`}>
+                <SetNumber no={no} cmp={set && no ? compareSet(set, prev, bodyLoad) : null} onToggleWarmup={() => change({ warmup: !warmup })} />
+                <span class="prev num">{prev ? fmtSet(prev.weight, prev.reps) : '–'}</span>
+                <NumberField label="Weight" value={weight} min={minWeightOf(ex)} onChange={(v) => change({ weight: v })} />
+                <NumberField label="Reps" integer value={reps} onChange={(v) => change({ reps: v })} />
                 {/* Only open rows can be removed: a logged set is unticked first, so one stray tap never loses it. */}
                 {set ? (
                   <span />
