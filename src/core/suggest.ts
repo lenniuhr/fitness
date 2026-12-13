@@ -88,7 +88,7 @@ export type SetComparison = 'better' | 'same' | 'worse' | 'new';
 
 /**
  * Compares a set with the same working set last time. Heavier with at least the
- * same reps, or the same weight with more reps, is better. Partials never count.
+ * same reps, or the same weight with more reps, is better.
  */
 export function compareSet(today: Pick<SetLog, 'weight' | 'reps'>, last?: Pick<SetLog, 'weight' | 'reps'>): SetComparison {
   if (!last) return 'new';

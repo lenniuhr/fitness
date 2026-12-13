@@ -1,7 +1,7 @@
-// Small shared building blocks: header, stepper, bottom sheet, segmented control.
+// Small shared building blocks: header, number inputs, bottom sheet, segmented control.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { fmtKg } from '../core/format';
 import { IconBack } from './icons';
 import { pop } from '../state/nav';
@@ -26,8 +26,76 @@ export function Header(props: { title?: ComponentChildren; back?: boolean | (() 
 }
 
 /**
- * A big tabular number between − and +. Tapping the number opens the keyboard,
- * which is only meant for odd values: the steppers cover the normal case.
+ * A big tabular number that is edited by typing only; used for weight and reps.
+ * Tapping it selects the whole value, so the first key replaces it.
+ *
+ * WHY every keystroke is passed on: on iOS, tapping a button does not reliably
+ * take the focus away from an input, so waiting for "blur" could log the old
+ * number when the set is ticked right after typing. While the field is empty or
+ * half typed ("-"), the value from before the edit counts.
+ *
+ * WHY the input is uncontrolled: writing the parsed number back while typing
+ * would eat the dot of "77." and the minus of "-".
+ */
+export function NumberField(props: { value: number; unit: string; label: string; min?: number; integer?: boolean; onChange: (v: number) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const before = useRef(props.value);
+  const justFocused = useRef(false);
+  const min = props.min ?? 0;
+
+  const show = () => {
+    if (ref.current) ref.current.value = fmtKg(props.value);
+  };
+  useLayoutEffect(() => {
+    if (document.activeElement !== ref.current) show();
+  });
+
+  const onInput = () => {
+    const parsed = parseFloat((ref.current?.value ?? '').replace(',', '.'));
+    if (Number.isNaN(parsed)) return props.onChange(before.current);
+    const rounded = props.integer ? Math.round(parsed) : Math.round(parsed * 100) / 100;
+    props.onChange(Math.max(min, rounded));
+  };
+
+  return (
+    <label class="num-field">
+      <input
+        ref={ref}
+        class="num"
+        aria-label={props.label}
+        // The iOS decimal pad has no minus key. Assisted bodyweight lifts need
+        // one, and a number input without inputmode brings up the full number
+        // keyboard that has it.
+        type={min < 0 ? 'number' : 'text'}
+        step="any"
+        inputMode={min < 0 ? undefined : props.integer ? 'numeric' : 'decimal'}
+        enterkeyhint="done"
+        autocomplete="off"
+        onFocus={() => {
+          before.current = props.value;
+          justFocused.current = true;
+          ref.current?.select();
+        }}
+        // The tap that focuses the field also places the caret afterwards, which
+        // would undo the selection, so it is selected once more on the click.
+        onClick={() => {
+          if (justFocused.current) ref.current?.select();
+          justFocused.current = false;
+        }}
+        onInput={onInput}
+        onBlur={show}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') ref.current?.blur();
+        }}
+      />
+      <span class="unit">{props.unit}</span>
+    </label>
+  );
+}
+
+/**
+ * A big tabular number between − and +, for plan and app settings. Tapping the
+ * number opens the keyboard for odd values.
  */
 export function Stepper(props: {
   value: number;

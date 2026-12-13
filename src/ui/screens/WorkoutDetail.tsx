@@ -9,8 +9,9 @@ import { BUCKET_LABELS, type Entry, type SetLog, type Workout } from '../../core
 import { pop, push } from '../../state/nav';
 import { deleteWorkout, exercisesById, inspectMode, saveWorkout, workouts } from '../../state/store';
 import { BodyIcon } from '../BodyIcon';
-import { ConfirmButton, Header, Stepper } from '../components';
-import { WEIGHT_STEP } from '../workout/EntryCard';
+import { ConfirmButton, Header, NumberField } from '../components';
+import { IconClose } from '../icons';
+import { minWeightOf, SetNumber } from '../workout/EntryCard';
 
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
@@ -72,24 +73,12 @@ export function WorkoutDetail(props: { id: string }) {
             </button>
             {inspectMode.value && <div class="inspect pad">fatigue score {entry.fatigueScore?.toFixed(2) ?? '–'}</div>}
             {sets.map((s) => (
-              <div key={s.id} class="set-row" style={{ gridTemplateColumns: '28px 1fr 1fr auto 40px' }}>
-                <div class={`idx ${s.warmup ? 'w' : ''}`}>{s.warmup ? 'W' : ++n}</div>
-                <Stepper value={s.weight} step={ex ? WEIGHT_STEP[ex.loadType] : 2.5} min={ex?.loadType === 'bodyweight' ? -150 : 0} unit="kg" onChange={(v) => updateSetIn(entry.id, s.id, { weight: v })} />
-                <Stepper value={s.reps} step={1} min={0} unit="reps" decimals={false} format={String} onChange={(v) => updateSetIn(entry.id, s.id, { reps: v })} />
-                <div class="toggles">
-                  <button class={`mini-toggle ${s.warmup ? 'on' : ''}`} onClick={() => updateSetIn(entry.id, s.id, { warmup: !s.warmup })}>
-                    W
-                  </button>
-                  <button
-                    class={`mini-toggle ${s.partials ? 'on' : ''}`}
-                    onClick={() => updateSetIn(entry.id, s.id, { partials: s.partials ? undefined : 2 })}
-                    aria-label="Partial reps"
-                  >
-                    {s.partials ? `+${s.partials}` : 'P'}
-                  </button>
-                </div>
+              <div key={s.id} class="set-row" style={{ gridTemplateColumns: '40px 1fr 1fr 44px' }}>
+                <SetNumber no={s.warmup ? null : ++n} onToggleWarmup={() => updateSetIn(entry.id, s.id, { warmup: !s.warmup })} />
+                <NumberField label="Weight" unit="kg" value={s.weight} min={minWeightOf(ex)} onChange={(v) => updateSetIn(entry.id, s.id, { weight: v })} />
+                <NumberField label="Reps" unit="reps" integer value={s.reps} onChange={(v) => updateSetIn(entry.id, s.id, { reps: v })} />
                 <button
-                  class="icon-btn"
+                  class="icon-btn danger"
                   aria-label="Delete set"
                   onClick={() => {
                     const left = entry.sets.filter((x) => x.id !== s.id);
@@ -97,7 +86,7 @@ export function WorkoutDetail(props: { id: string }) {
                     else save({ ...w, entries: w.entries.filter((e) => e.id !== entry.id) });
                   }}
                 >
-                  ×
+                  <IconClose size={16} />
                 </button>
               </div>
             ))}

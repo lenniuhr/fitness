@@ -45,7 +45,7 @@ export function WorkoutLayer() {
 
 /**
  * The entry being worked on: the one holding the most recently logged set,
- * else the first entry with a chosen exercise. Only its next row is accented.
+ * else the first entry with a chosen exercise. Reopening the workout scrolls here.
  */
 function activeEntryId(w: Workout): string | undefined {
   let id: string | undefined;
@@ -123,7 +123,7 @@ function WorkoutList() {
           render={(entry, handle, dragging) => <SlotRow entry={entry} handle={handle} dragging={dragging} />}
         />
       ) : (
-        w.entries.map((entry) => <EntryCard key={entry.id} entry={entry} workout={w} active={entry.id === activeId} />)
+        w.entries.map((entry) => <EntryCard key={entry.id} entry={entry} workout={w} />)
       )}
       {w.entries.length === 0 && <div class="empty">Add the first exercise.</div>}
       <div class="pad" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
@@ -183,7 +183,7 @@ function SlotRow(props: { entry: Entry; handle: preact.ComponentChildren; draggi
           {ex ? <div class="name" style={{ fontWeight: 600 }}>{ex.name}</div> : <div class="pick">Pick an exercise</div>}
           <div class="small muted num" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {working.length
-              ? working.map((s) => fmtSet(s.weight, s.reps, s.partials)).join('  ')
+              ? working.map((s) => fmtSet(s.weight, s.reps)).join('  ')
               : ex
                 ? `${entry.repMin}–${entry.repMax} reps`
                 : entry.pool.map((id) => exercisesById.value.get(id)?.name ?? '?').join(' / ')}

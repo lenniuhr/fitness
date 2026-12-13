@@ -618,31 +618,54 @@ button.list-row:active {
 
 .set-row {
   display: grid;
-  grid-template-columns: 28px 1fr 1fr auto 48px;
+  grid-template-columns: 40px 1fr 1fr 36px 44px;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px 8px 16px;
+  gap: 8px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--line);
-}
-.set-row .idx {
-  font-weight: 700;
-  color: var(--muted);
-  text-align: center;
-}
-.set-row .idx.w {
-  color: var(--faint);
-  font-size: 13px;
 }
 .set-row.logged {
   background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
 }
-.set-row.logged .idx {
-  color: var(--accent);
-}
-.set-row.next {
-  box-shadow: inset 3px 0 0 var(--accent);
+.set-row .icon-btn {
+  min-width: 36px;
 }
 
+/* The set number is a button (tap for warmup), so it gets a surface of its own. */
+.set-no {
+  width: 40px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--muted);
+}
+.set-no:active {
+  background: var(--surface-2);
+}
+.set-no.w {
+  color: #ffc400;
+}
+.set-row.logged .set-no {
+  background: transparent;
+}
+.set-row.logged .set-no:not(.w) {
+  color: var(--accent);
+}
+.set-no .mark {
+  font-size: 10px;
+  color: var(--faint);
+}
+.set-no .mark.better {
+  color: var(--accent);
+}
+
+/* Two states only: a grey outline is open, a filled circle is logged. */
 .check {
   width: 44px;
   height: 44px;
@@ -658,38 +681,53 @@ button.list-row:active {
   background: var(--accent);
   color: var(--on-accent);
 }
-.set-row.next .check:not(.on) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
 
-.toggles {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+/* ---------- typed number: big digits with a small unit below ---------- */
+
+.num-field {
+  display: block;
+  min-width: 0;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  text-align: center;
+  cursor: text;
 }
-.mini-toggle {
-  width: 30px;
-  height: 22px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--faint);
+.set-row.logged .num-field {
+  background: transparent;
 }
-.mini-toggle.on {
+.num-field:focus-within,
+.set-row.logged .num-field:focus-within {
   border-color: var(--accent-mid);
-  color: var(--accent);
+  background: var(--surface-2);
 }
-
-.partials-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 16px 10px 50px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--muted);
+.num-field input {
+  display: block;
+  width: 100%;
+  padding: 3px 0 0;
+  border: none;
+  outline: none;
+  background: none;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.15;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.num-field input::-webkit-inner-spin-button,
+.num-field input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.num-field .unit {
+  display: block;
+  padding-bottom: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+  text-transform: uppercase;
 }
 
 /* ---------- stepper: big number with − and + ---------- */

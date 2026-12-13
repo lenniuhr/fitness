@@ -80,7 +80,6 @@ export function removeEntry(entryId: string) {
 export interface SetInput {
   weight: number;
   reps: number;
-  partials?: number;
   warmup: boolean;
 }
 
@@ -88,13 +87,14 @@ export interface SetInput {
  * Logs one set. The first set of an entry fixes its pre-fatigue score from
  * everything logged before it in this workout; the score is stored raw so the
  * buckets can be re-cut later. Every logged set starts the rest timer.
+ * Returns the id of the new set, so the row that was ticked can point at it.
  */
-export function logSet(entryId: string, input: SetInput): void {
+export function logSet(entryId: string, input: SetInput): string | undefined {
   const w = activeWorkout.value;
   const entry = w?.entries.find((e) => e.id === entryId);
-  if (!w || !entry?.exerciseId) return;
+  if (!w || !entry?.exerciseId) return undefined;
   const ex = exercisesById.value.get(entry.exerciseId);
-  if (!ex) return;
+  if (!ex) return undefined;
   const nowIso = clock.nowIso();
   let { fatigueScore, fatigueBucket } = entry;
   if (entry.sets.length === 0) {
@@ -106,12 +106,12 @@ export function logSet(entryId: string, input: SetInput): void {
     id: newId(),
     weight: input.weight,
     reps: input.reps,
-    ...(input.partials ? { partials: input.partials } : {}),
     warmup: input.warmup,
     loggedAt: nowIso,
   };
   updateEntry(entryId, (e) => ({ ...e, fatigueScore, fatigueBucket, sets: [...e.sets, set] }));
   startRest(entry.restSec ?? settings.value.defaultRestSec);
+  return set.id;
 }
 
 export function updateSet(entryId: string, setId: string, patch: Partial<SetInput>) {

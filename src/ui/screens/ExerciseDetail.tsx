@@ -86,7 +86,7 @@ export function ExerciseDetail(props: { id: string }) {
               <div class="num" style={{ marginTop: 2 }}>
                 {e.sets
                   .filter((s) => !s.warmup)
-                  .map((s) => fmtSet(s.weight, s.reps, s.partials))
+                  .map((s) => fmtSet(s.weight, s.reps))
                   .join('  ·  ')}
               </div>
               {inspectMode.value && (

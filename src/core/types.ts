@@ -102,8 +102,6 @@ export interface SetLog {
   weight: number;
   /** Full reps only. */
   reps: number;
-  /** Optional partial reps; shown, but ignored by suggestions and levels. */
-  partials?: number;
   warmup: boolean;
   loggedAt: string;
 }

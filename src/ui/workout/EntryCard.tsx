@@ -1,8 +1,8 @@
 // One exercise of the running workout, logged in place inside the workout list:
 // a head with icon, name and rep range; the pool exercises as chips while the
-// choice is still open; the two reference lines and today's suggestion; set
-// rows prefilled from last time so confirming a set is one tap, ± to adjust,
-// the keyboard only for odd values; partials and warmup as small toggles.
+// choice is still open; the two reference lines; set rows prefilled from last
+// time so confirming a set is one tap. Weight and reps are typed, and tapping
+// the set number turns the set into a warmup and back.
 // WHY in place: the user wants the whole workout on one level, so choosing,
 // ticking and adding sets never costs a navigation step mid-set.
 
@@ -11,30 +11,22 @@ import { clock } from '../../core/clock';
 import { entryStart, preFatigue } from '../../core/fatigue';
 import { fmtKg, fmtSet, fmtShortDate } from '../../core/format';
 import { epley } from '../../core/levels';
-import { basisOf, compareSet, findLastTimes, prefillRows, readyToGoUp, targetMet, workingSets, type PrefillRow, type Reference } from '../../core/suggest';
-import { BUCKET_LABELS, MUSCLE_LABELS, type Entry, type Exercise, type LoadType, type SetLog, type Workout } from '../../core/types';
+import { basisOf, compareSet, findLastTimes, prefillRows, readyToGoUp, workingSets, type PrefillRow, type Reference } from '../../core/suggest';
+import { BUCKET_LABELS, MUSCLE_LABELS, type Entry, type Exercise, type Workout } from '../../core/types';
 import { exercisesById, inspectMode, workouts } from '../../state/store';
 import { deleteSet, logSet, pickExercise, removeEntry, updateSet, type SetInput } from '../../state/workout';
 import { BodyIcon } from '../BodyIcon';
-import { Stepper } from '../components';
+import { NumberField } from '../components';
 import { ExercisePicker } from '../ExercisePicker';
-import { IconCheck, IconPlus, IconTrash } from '../icons';
+import { IconCheck, IconClose, IconPlus, IconTrash } from '../icons';
 
-/** Weight steps per load type; the keyboard covers anything off this grid. */
-export const WEIGHT_STEP: Record<LoadType, number> = { barbell: 2.5, dumbbell: 2, machine: 2.5, cable: 2.5, bodyweight: 2.5 };
-
-/** Lengthened partials stay allowed on machines and isolation work, but not on these lifts (spec "Partials"). */
-const NO_PARTIALS = new Set(['chest', 'hamstrings', 'quads']);
+/** Assisted bodyweight lifts are logged as negative weight; everything else starts at 0. */
+export const minWeightOf = (ex: Exercise | undefined) => (ex?.loadType === 'bodyweight' ? -150 : 0);
 
 /** DOM id of an entry's card, so the list can scroll a card into view. */
 export const entryDomId = (entryId: string) => `entry-${entryId}`;
 
-/**
- * @param active marks the entry the user is working on (the one with the most
- * recent set); only its next row gets the accent, so a long list of cards
- * still shows one obvious "tap here next".
- */
-export function EntryCard(props: { entry: Entry; workout: Workout; active: boolean }) {
+export function EntryCard(props: { entry: Entry; workout: Workout }) {
   const { entry, workout } = props;
   const ex = entry.exerciseId ? exercisesById.value.get(entry.exerciseId) : undefined;
   const [pickingOther, setPickingOther] = useState(false);
@@ -80,7 +72,7 @@ export function EntryCard(props: { entry: Entry; workout: Workout; active: boole
           </div>
         </div>
       )}
-      {ex && <LogBody key={ex.id} entry={entry} workout={workout} ex={ex} active={props.active} />}
+      {ex && <LogBody key={ex.id} entry={entry} workout={workout} ex={ex} />}
       {pickingOther && (
         <ExercisePicker
           title="Do instead"
@@ -95,20 +87,32 @@ export function EntryCard(props: { entry: Entry; workout: Workout; active: boole
   );
 }
 
-interface PendingRow extends PrefillRow {
-  key: number;
-  partials?: number;
+/**
+ * One line of the set list. It is open until it is ticked; then `setId` points
+ * at the logged set, whose numbers win over the ones kept here.
+ */
+interface Row extends PrefillRow {
+  key: string;
+  setId?: string;
 }
 
-let rowKey = 0;
+let addedRows = 0;
+
+/**
+ * Rows the user changed, per entry and exercise. WHY outside the component:
+ * shrinking the workout to the bar unmounts the cards, and numbers typed but
+ * not ticked yet must still be there on reopening. Logged sets are saved in the
+ * database anyway, so this memory only has to last until the app restarts.
+ */
+const keptRows = new Map<string, Row[]>();
 
 function setsSummary(ref: Reference): string {
   return workingSets(ref.sets)
-    .map((s) => fmtSet(s.weight, s.reps, s.partials))
+    .map((s) => fmtSet(s.weight, s.reps))
     .join(' · ');
 }
 
-function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; active: boolean }) {
+function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise }) {
   const { entry, workout, ex } = props;
   const nowIso = clock.nowIso();
   // Before the first set the bucket is a live prediction; after it, the stored value.
@@ -120,37 +124,50 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; active: 
   const basis = basisOf(last);
   const basisWorking = basis ? workingSets(basis.sets) : [];
 
-  const [pending, setPending] = useState<PendingRow[]>(() => {
-    const pre = prefillRows(basis, entry.repMin);
-    const remaining = entry.sets.length ? pre.slice(entry.sets.length) : pre;
-    return remaining.map((r) => ({ ...r, key: rowKey++ }));
+  // WHY null until the first change: every card exists from the start of the
+  // workout, and the fatigue prediction (and with it "last time") still changes
+  // while other exercises are done. Untouched rows follow it; from the first
+  // edit on, the rows belong to the user.
+  const keepKey = `${entry.id}:${ex.id}`;
+  const [ownRows, showRows] = useState<Row[] | null>(() => {
+    const kept = keptRows.get(keepKey);
+    // Every logged set must have a row; otherwise the memory is outdated (the
+    // debug reset swaps the workout but keeps its ids) and would hide sets.
+    return kept && entry.sets.every((s) => kept.some((r) => r.setId === s.id)) ? kept : null;
   });
-
-  const step = WEIGHT_STEP[ex.loadType];
-  const minWeight = ex.loadType === 'bodyweight' ? -150 : 0;
-  const allowPartials = !(ex.anchor && NO_PARTIALS.has(ex.anchor));
-  const logged = [...entry.sets].sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
-
-  const confirm = (row: PendingRow) => {
-    const input: SetInput = { weight: row.weight, reps: row.reps, warmup: row.warmup, partials: row.partials };
-    logSet(entry.id, input);
-    setPending((p) => p.filter((r) => r.key !== row.key));
+  const setOwnRows = (next: Row[]) => {
+    keptRows.set(keepKey, next);
+    showRows(next);
   };
-  const unlog = (s: SetLog) => {
-    deleteSet(entry.id, s.id);
-    setPending((p) => [{ weight: s.weight, reps: s.reps, warmup: s.warmup, partials: s.partials, key: rowKey++ }, ...p]);
+  const logged = [...entry.sets].sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
+  const rows: Row[] = ownRows ?? [
+    ...logged.map((s) => ({ key: s.id, setId: s.id, weight: s.weight, reps: s.reps, warmup: s.warmup })),
+    ...prefillRows(basis, entry.repMin)
+      .slice(logged.length)
+      .map((r, i) => ({ ...r, key: `prefill-${i}` })),
+  ];
+  const patchRow = (key: string, patch: Partial<Row>) => setOwnRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+
+  /** The check has two states and the row keeps its place in both: ticked is logged, not ticked is not. */
+  const toggle = (row: Row, values: SetInput) => {
+    // Close the keyboard if a number was still being typed.
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (row.setId) {
+      deleteSet(entry.id, row.setId);
+      patchRow(row.key, { ...values, setId: undefined });
+    } else {
+      patchRow(row.key, { setId: logSet(entry.id, values) });
+    }
   };
   const addRow = () => {
-    const src = pending[pending.length - 1] ?? logged[logged.length - 1];
-    setPending((p) => [...p, { weight: src?.weight ?? 0, reps: src?.reps ?? entry.repMin, warmup: false, key: rowKey++ }]);
+    const src = rows[rows.length - 1];
+    const live = entry.sets.find((s) => s.id === src?.setId) ?? src;
+    setOwnRows([...rows, { key: `added-${addedRows++}`, weight: live?.weight ?? 0, reps: live?.reps ?? entry.repMin, warmup: false }]);
   };
 
-  // Working-set numbering: warmups show "W", working sets count 1, 2, 3 across logged and pending rows.
+  const goUp = !!basis && readyToGoUp(basis.sets, entry.repMax);
+  // Warmups show "W"; working sets count 1, 2, 3.
   let workingNo = 0;
-  const loggedWorking = workingSets(logged);
-  const doneTarget = loggedWorking.length > 0 && targetMet(logged, basis);
-  const goUpNext = readyToGoUp(logged, entry.repMax);
-  const goUpToday = !!basis && readyToGoUp(basis.sets, entry.repMax) && loggedWorking.length === 0;
 
   return (
     <div>
@@ -179,6 +196,13 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; active: 
             </span>
           </div>
         )}
+        {/* The one suggestion that stays: it is the signal to pick a heavier weight today. */}
+        {goUp && (
+          <div class="ref-line accent">
+            <span class="label">Ready to go up</span>
+            <span class="num">set 1 reached {entry.repMax}</span>
+          </div>
+        )}
         {inspectMode.value && (
           <div class="inspect">
             fatigue score {fatigue.score.toFixed(2)} · bucket {fatigue.bucket} · basis {basis ? `${basis.bucket} ${fmtShortDate(basis.at)}` : 'none'}
@@ -186,50 +210,36 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; active: 
         )}
       </div>
 
-      {goUpToday && <div class="hint">Set 1 reached {entry.repMax} last time. Ready to go up.</div>}
-      {!goUpToday && !doneTarget && !goUpNext && (
-        <div class="hint quiet">{basis ? 'Aim for one more rep on any set.' : 'No history in this state yet. Pick a starting weight.'}</div>
-      )}
-      {goUpNext && <div class="hint">Set 1 hit {entry.repMax}. Go up next time.</div>}
-      {doneTarget && !goUpNext && <div class="hint">One more rep than last time. Target met.</div>}
-
-      <div style={{ marginTop: 8, borderTop: '1px solid var(--line)' }}>
-        {logged.map((s) => {
-          const label = s.warmup ? 'W' : String(++workingNo);
-          const cmp = s.warmup ? null : compareSet(s, basisWorking[workingNo - 1]);
+      <div style={{ borderTop: '1px solid var(--line)' }}>
+        {rows.map((r) => {
+          const set = entry.sets.find((s) => s.id === r.setId);
+          const { weight, reps, warmup } = set ?? r;
+          const no = warmup ? null : ++workingNo;
+          const change = (patch: Partial<SetInput>) => (set ? updateSet(entry.id, set.id, patch) : patchRow(r.key, patch));
           return (
-            <SetRow
-              key={s.id}
-              label={label}
-              row={s}
-              logged
-              next={false}
-              cmp={cmp}
-              step={step}
-              minWeight={minWeight}
-              allowPartials={allowPartials}
-              onChange={(patch) => updateSet(entry.id, s.id, patch)}
-              onCheck={() => unlog(s)}
-            />
-          );
-        })}
-        {pending.map((r, i) => {
-          const label = r.warmup ? 'W' : String(++workingNo);
-          return (
-            <SetRow
-              key={r.key}
-              label={label}
-              row={r}
-              logged={false}
-              next={props.active && i === 0}
-              cmp={null}
-              step={step}
-              minWeight={minWeight}
-              allowPartials={allowPartials}
-              onChange={(patch) => setPending((p) => p.map((x) => (x.key === r.key ? { ...x, ...patch } : x)))}
-              onCheck={() => confirm(r)}
-              onRemove={() => setPending((p) => p.filter((x) => x.key !== r.key))}
-            />
+            <div key={r.key}>
+              <div class={`set-row ${set ? 'logged' : ''}`}>
+                <SetNumber no={no} cmp={set && no ? compareSet(set, basisWorking[no - 1]) : null} onToggleWarmup={() => change({ warmup: !warmup })} />
+                <NumberField label="Weight" unit="kg" value={weight} min={minWeightOf(ex)} onChange={(v) => change({ weight: v })} />
+                <NumberField label="Reps" unit="reps" integer value={reps} onChange={(v) => change({ reps: v })} />
+                {/* Only open rows can be removed: a logged set is unticked first, so one stray tap never loses it. */}
+                {set ? (
+                  <span />
+                ) : (
+                  <button class="icon-btn danger" aria-label="Remove set" onClick={() => setOwnRows(rows.filter((x) => x.key !== r.key))}>
+                    <IconClose size={16} />
+                  </button>
+                )}
+                <button class={`check ${set ? 'on' : ''}`} onClick={() => toggle(r, { weight, reps, warmup })} aria-label="Set done" aria-pressed={!!set}>
+                  <IconCheck size={20} />
+                </button>
+              </div>
+              {inspectMode.value && !warmup && (
+                <div class="inspect" style={{ padding: '0 16px 6px 62px' }}>
+                  e1RM {fmtKg(epley(weight, reps))} {reps > 12 ? '(over 12 reps: ignored by levels)' : ''}
+                </div>
+              )}
+            </div>
           );
         })}
       </div>
@@ -240,69 +250,21 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; active: 
   );
 }
 
-function SetRow(props: {
-  label: string;
-  row: { weight: number; reps: number; warmup: boolean; partials?: number };
-  logged: boolean;
-  next: boolean;
-  cmp: ReturnType<typeof compareSet> | null;
-  step: number;
-  minWeight: number;
-  allowPartials: boolean;
-  onChange: (patch: Partial<SetInput>) => void;
-  onCheck: () => void;
-  onRemove?: () => void;
-}) {
-  const { row } = props;
-  const hasPartials = (row.partials ?? 0) > 0;
-  const cmpMark = props.cmp === 'better' ? '▲' : props.cmp === 'worse' ? '▼' : props.cmp === 'same' ? '=' : '';
+/**
+ * The number at the left of a set row. Tapping it switches between working set
+ * and warmup ("W"), so no extra button is needed for that.
+ */
+export function SetNumber(props: { no: number | null; cmp?: ReturnType<typeof compareSet> | null; onToggleWarmup: () => void }) {
+  const mark = props.cmp === 'better' ? '▲' : props.cmp === 'worse' ? '▼' : props.cmp === 'same' ? '=' : '';
   return (
-    <>
-      <div class={`set-row ${props.logged ? 'logged' : ''} ${props.next ? 'next' : ''}`}>
-        <div class={`idx ${row.warmup ? 'w' : ''}`}>
-          <div class="num">{props.label}</div>
-          {cmpMark && (
-            <div class="tiny" style={{ color: props.cmp === 'better' ? 'var(--accent)' : 'var(--faint)' }}>
-              {cmpMark}
-            </div>
-          )}
-        </div>
-        <Stepper value={row.weight} step={props.step} min={props.minWeight} unit="kg" onChange={(v) => props.onChange({ weight: v })} />
-        <Stepper value={row.reps} step={1} min={0} unit="reps" decimals={false} format={(v) => String(v)} onChange={(v) => props.onChange({ reps: v })} />
-        <div class="toggles">
-          <button class={`mini-toggle ${row.warmup ? 'on' : ''}`} onClick={() => props.onChange({ warmup: !row.warmup })} aria-label="Warmup">
-            W
-          </button>
-          {props.allowPartials ? (
-            <button class={`mini-toggle ${hasPartials ? 'on' : ''}`} onClick={() => props.onChange({ partials: hasPartials ? undefined : 2 })} aria-label="Partial reps">
-              P
-            </button>
-          ) : (
-            props.onRemove && (
-              <button class="mini-toggle" onClick={props.onRemove} aria-label="Remove row">
-                ×
-              </button>
-            )
-          )}
-        </div>
-        <button class={`check ${props.logged ? 'on' : ''}`} onClick={props.onCheck} aria-label={props.logged ? 'Undo set' : 'Log set'}>
-          <IconCheck size={20} />
-        </button>
-      </div>
-      {hasPartials && (
-        <div class="partials-row">
-          <span>Partial reps</span>
-          <div style={{ width: 130 }}>
-            <Stepper value={row.partials ?? 0} step={1} min={0} decimals={false} format={(v) => String(v)} onChange={(v) => props.onChange({ partials: v > 0 ? v : undefined })} />
-          </div>
-          <span class="faint">ignored by levels</span>
-        </div>
-      )}
-      {inspectMode.value && !row.warmup && (
-        <div class="inspect" style={{ padding: '0 16px 6px 50px' }}>
-          e1RM {fmtKg(epley(row.weight, row.reps))} {row.reps > 12 ? '(over 12 reps: ignored by levels)' : ''}
-        </div>
-      )}
-    </>
+    <button
+      class={`set-no ${props.no === null ? 'w' : ''}`}
+      onClick={props.onToggleWarmup}
+      aria-pressed={props.no === null}
+      aria-label={props.no === null ? 'Warmup set' : `Set ${props.no}, tap for warmup`}
+    >
+      <span class="num">{props.no ?? 'W'}</span>
+      {mark && <span class={`mark ${props.cmp}`}>{mark}</span>}
+    </button>
   );
 }

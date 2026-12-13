@@ -58,6 +58,7 @@ export function fmtLoad(weight: number, bodyweightLift: boolean): string {
   return weight > 0 ? `BW + ${fmtKg(weight)} kg` : `BW − ${fmtKg(-weight)} kg`;
 }
 
-export function fmtSet(weight: number, reps: number, partials?: number): string {
-  return `${fmtKg(weight)} × ${reps}${partials ? ` +${partials}p` : ''}`;
+/** "80 × 11" with no-break spaces, so a line of sets wraps between sets, never inside one. */
+export function fmtSet(weight: number, reps: number): string {
+  return `${fmtKg(weight)}\u00a0×\u00a0${reps}`;
 }
