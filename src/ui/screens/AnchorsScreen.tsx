@@ -1,5 +1,6 @@
-// Anchor detail, opened by tapping the über ring: per anchor its level, the
-// fill toward the next level, the best recent set and a stale marker.
+// Anchor detail, opened by tapping the über ring: the main level as a wheel of
+// all eight anchors, then per anchor its level, the fill toward the next level,
+// the best recent set and a stale marker.
 
 import { fmtKg, fmtLevel, fmtLoad, fmtShortDate } from '../../core/format';
 import { ANCHOR_LABELS, STANDARDS, tierName } from '../../core/levels';
@@ -7,6 +8,7 @@ import { anchorStatuses, exercisesById, inspectMode, uber } from '../../state/st
 import { push } from '../../state/nav';
 import { AnchorEmblem } from '../BodyIcon';
 import { Header } from '../components';
+import { LevelWheel } from '../LevelWheel';
 
 export function AnchorsScreen() {
   const statuses = anchorStatuses.value;
@@ -14,19 +16,10 @@ export function AnchorsScreen() {
   return (
     <div>
       <Header back title="Strength levels" />
-      <div class="pad" style={{ marginBottom: 8 }}>
-        <div class="row-between">
-          <div>
-            <div class="big-number num">{fmtLevel(uber.value)}</div>
-            <div class="small muted">{tierName(uber.value)} · average of eight anchors, unrated count as 0</div>
-          </div>
-        </div>
-        {!anyBw && (
-          <div class="hint quiet" style={{ margin: '12px 0 0' }}>
-            No bodyweight logged yet, so the standards assume {statuses[0]?.bodyweight ?? 80} kg. Add it in Settings.
-          </div>
-        )}
-      </div>
+      <LevelWheel level={uber.value} anchors={statuses} />
+      {!anyBw && (
+        <div class="hint quiet">No bodyweight logged yet, so the standards assume {statuses[0]?.bodyweight ?? 80} kg. Add it in Settings.</div>
+      )}
       <div class="list" style={{ marginTop: 12 }}>
         {statuses.map((s) => {
           const ex = s.exerciseId ? exercisesById.value.get(s.exerciseId) : undefined;
