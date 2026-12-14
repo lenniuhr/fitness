@@ -9,8 +9,11 @@
 // 200 × 200 box. A finer open-source body can replace SHAPES later without
 // touching any caller.
 
-import type { LoadType, MuscleId } from '../core/types';
-import type { AnchorId } from '../core/types';
+import { useId } from 'preact/hooks';
+import { rankIndex } from '../core/levels';
+import type { AnchorId, LoadType, MuscleId } from '../core/types';
+import { CUT, FRAME_R, RANK_COLOURS, TRACK_R, hexPath, ornamentColour, ornamentsFor, progressDash, softHexPath } from './emblem';
+import { ORNAMENT_PATHS } from './ornaments';
 
 type Box = [number, number, number, number];
 type Shape =
@@ -189,27 +192,56 @@ const ANCHOR_MUSCLE: Record<AnchorId, MuscleId> = {
 };
 
 /**
- * Emblems for the eight anchors: a hexagon badge around the anchor's muscle,
- * with the level's tier shown by how much of the frame is lit. Distinct from
- * the plain exercise icons so the anchors read as special.
+ * Rank emblems for the eight anchors (spec "Rank emblems", design B2): the
+ * anchor's muscle in a hexagon frame in its rank colour, with an ornament behind
+ * the frame that grows per rank. The pink outline is the progress inside the
+ * current level. Divisions I and II share one emblem.
  */
 export function AnchorEmblem(props: { anchor: AnchorId; level: number; size?: number; stale?: boolean }) {
-  const size = props.size ?? 48;
+  const size = props.size ?? 64;
+  const id = useId();
   const muscle = ANCHOR_MUSCLE[props.anchor];
-  const vb = cropBox(props.anchor === 'hamstrings' ? ['hamstrings', 'glutes'] : [muscle]).split(' ').map(Number);
-  const hex = 'M50,4 L90,27 L90,73 L50,96 L10,73 L10,27 Z';
-  // Perimeter of the hexagon above, for the lit-fraction dash.
-  const perimeter = 6 * 46;
-  const lit = Math.max(0, Math.min(1, props.level / 10)) * perimeter;
+  const viewBox = cropBox(props.anchor === 'hamstrings' ? ['hamstrings', 'glutes'] : [muscle]);
+  const rank = rankIndex(props.level);
+  const [base, shade] = RANK_COLOURS[rank];
+  const ornaments = ornamentsFor(rank);
+  const dash = progressDash(props.level);
+  // At level 0 nothing is earned yet, so the muscle stays grey.
+  const lit = props.level > 0 ? ACCENT : '#85878f';
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0, opacity: props.stale ? 0.55 : 1 }}>
-      <path d={hex} fill="var(--surface)" stroke="var(--line)" stroke-width={4} />
-      <path d={hex} fill="none" stroke="var(--accent)" stroke-width={4} stroke-dasharray={`${lit} ${perimeter}`} stroke-linecap="round" />
-      <svg x={22} y={22} width={56} height={56} viewBox={vb.join(' ')}>
-        {SILHOUETTE.map((s, i) => render(s, BASE, 1, `s${i}`))}
-        {SHAPES[muscle].map((s, i) => render(s, 'var(--accent)', 1, `m${i}`))}
-        {props.anchor === 'hamstrings' && SHAPES.glutes.map((s, i) => render(s, 'var(--accent)', 0.45, `g${i}`))}
-      </svg>
+    <svg width={size} height={size} viewBox="-64 -64 128 128" aria-hidden="true" style={{ flexShrink: 0, opacity: props.stale ? 0.55 : 1 }}>
+      <clipPath id={`${id}f`}>
+        <path d={hexPath(32)} />
+      </clipPath>
+      {ornaments.map((o, i) => {
+        const art = <path key={o.art} d={ORNAMENT_PATHS[o.art]} transform={o.transform} fill={ornamentColour(rank)} />;
+        if (!o.clip) return art;
+        const [x, y, w, h] = o.clip;
+        return (
+          <g key={o.art}>
+            <clipPath id={`${id}o${i}`}>
+              <rect x={x} y={y} width={w} height={h} />
+            </clipPath>
+            <g clip-path={`url(#${id}o${i})`}>{art}</g>
+          </g>
+        );
+      })}
+      {/* The cut: a gap in the page colour between the frame and the ornaments behind it. */}
+      {ornaments.length > 0 && <path d={softHexPath(FRAME_R + CUT, 7)} fill="var(--bg)" />}
+      <path d={softHexPath(FRAME_R, 6)} fill={shade} />
+      <path d={softHexPath(FRAME_R - 1, 6)} transform="translate(0,-1)" fill={base} />
+      <path d={hexPath(38.4)} fill="#111216" />
+      <g clip-path={`url(#${id}f)`}>
+        <svg x={-30} y={-30} width={60} height={60} viewBox={viewBox}>
+          {SILHOUETTE.map((s, i) => render(s, '#26272d', 1, `s${i}`))}
+          {SHAPES[muscle].map((s, i) => render(s, lit, 1, `m${i}`))}
+          {props.anchor === 'hamstrings' && SHAPES.glutes.map((s, i) => render(s, lit, 0.45, `g${i}`))}
+        </svg>
+      </g>
+      <path d={hexPath(TRACK_R)} fill="none" stroke="#34363d" stroke-width={3.4} stroke-linejoin="round" />
+      {dash > 2 && (
+        <path d={hexPath(TRACK_R)} fill="none" stroke={ACCENT} stroke-width={3.4} stroke-linejoin="round" stroke-linecap="round" stroke-dasharray={`${dash.toFixed(2)} 999`} />
+      )}
     </svg>
   );
 }

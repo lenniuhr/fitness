@@ -31,7 +31,7 @@ export function AnchorsScreen() {
           return (
             <button key={s.anchor} class="list-row" style={{ alignItems: 'flex-start' }} onClick={() => ex && push({ kind: 'exerciseDetail', id: ex.id })}>
               {/* Unrated anchors dim like stale ones, so a never-trained muscle never looks more alive than a trained one. */}
-              <AnchorEmblem anchor={s.anchor} level={s.level} size={48} stale={s.stale || !s.rated} />
+              <AnchorEmblem anchor={s.anchor} level={s.level} size={64} stale={s.stale || !s.rated} />
               <div class="grow">
                 <div class="row-between">
                   <span class="name">{ANCHOR_LABELS[s.anchor]}</span>
