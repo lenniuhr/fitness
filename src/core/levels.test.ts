@@ -97,6 +97,10 @@ describe('ranks', () => {
     expect(rankName(8.4)).toBe('Diamond I');
     expect(rankName(9.99)).toBe('Diamond II');
   });
+  it('takes rank and division from the same whole level, a hair under a rank', () => {
+    // Shown as 3.9. Rank and division must not disagree and read "Gold II".
+    expect(rankName(4 - 1.5e-9)).toBe('Silver II');
+  });
   it('names level 10 Challenger, with no division', () => {
     expect(rankName(10)).toBe('Challenger');
   });

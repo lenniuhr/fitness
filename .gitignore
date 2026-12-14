@@ -5,4 +5,4 @@ dev-dist/
 .DS_Store
 
 # Hevy exports hold private training data and must never reach the public repo.
-import/
+/import/

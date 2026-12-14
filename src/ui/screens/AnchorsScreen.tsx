@@ -34,8 +34,11 @@ export function AnchorsScreen() {
               <AnchorEmblem anchor={s.anchor} level={s.level} size={64} stale={s.stale || !s.rated} />
               <div class="grow">
                 <div class="row-between">
-                  <span class="name">{ANCHOR_LABELS[s.anchor]}</span>
-                  <span class="num" style={{ fontWeight: 700, fontSize: 18 }}>
+                  <span class="name" style={{ minWidth: 0 }}>
+                    {ANCHOR_LABELS[s.anchor]}
+                  </span>
+                  {/* The level and rank stay on one line on a narrow phone; the name gives way instead. */}
+                  <span class="num" style={{ fontWeight: 700, fontSize: 18, whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {s.rated ? fmtLevel(s.level) : '0'}
                     <span class="small muted" style={{ fontWeight: 500 }}>
                       {' · '}

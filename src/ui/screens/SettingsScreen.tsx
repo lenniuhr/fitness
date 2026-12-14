@@ -192,7 +192,10 @@ export function SettingsScreen() {
         <a href="https://game-icons.net" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
           game-icons.net
         </a>
-        , CC BY 3.0
+        ,{' '}
+        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+          CC BY 3.0
+        </a>
       </div>
 
       <div class="pad small faint" style={{ marginTop: 8, textAlign: 'center' }} onClick={onVersionTap}>

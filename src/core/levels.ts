@@ -59,7 +59,8 @@ export function epley(weight: number, reps: number): number {
 
 /** Index into RANKS of the rank reached so far: 0 for Bronze, 5 for Challenger. */
 export function rankIndex(level: number): number {
-  return Math.max(0, Math.min(RANKS.length - 1, Math.floor(level / 2 + 1e-9)));
+  // From the whole level, the same one that picks the division, so the two never disagree.
+  return Math.max(0, Math.min(RANKS.length - 1, Math.floor(Math.floor(level + 1e-9) / 2)));
 }
 
 /**
