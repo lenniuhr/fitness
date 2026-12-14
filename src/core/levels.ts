@@ -225,6 +225,20 @@ export function anchorStatus(
   };
 }
 
+/**
+ * What is still missing to the next rank: its name and the kg of estimated
+ * one-rep max between the best set and that rank's standard. The next rank is
+ * the next even level, so division I skips over division II. Rounded up to
+ * whole kg, so it reads at least 1 kg until the rank is reached. Nothing for
+ * Challenger and for unrated anchors.
+ */
+export function nextRank(status: AnchorStatus): { name: string; kg: number } | undefined {
+  if (!status.rated || !status.best) return undefined;
+  const next = rankIndex(status.level) + 1;
+  if (next >= RANKS.length) return undefined;
+  return { name: RANKS[next], kg: Math.max(1, Math.ceil(status.tiers[next] - status.best.e1rm)) };
+}
+
 /** Finds each anchor's exercise: the one exercise flagged with that anchor. */
 export function anchorExercises(exercises: Exercise[]): Map<AnchorId, Exercise> {
   const map = new Map<AnchorId, Exercise>();

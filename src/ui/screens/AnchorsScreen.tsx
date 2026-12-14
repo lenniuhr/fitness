@@ -1,9 +1,10 @@
 // Anchor detail, opened by tapping the über ring: the main level as a wheel of
-// all eight anchors, then per anchor its level, the fill toward the next level,
-// the best recent set and a stale marker.
+// all eight anchors, then per anchor its level and rank, the kg still missing
+// to the next rank, the fill toward the next level, the best recent set and a
+// stale marker.
 
 import { fmtKg, fmtLevel, fmtLoad, fmtShortDate } from '../../core/format';
-import { ANCHOR_LABELS, STANDARDS, rankName } from '../../core/levels';
+import { ANCHOR_LABELS, STANDARDS, nextRank, rankName } from '../../core/levels';
 import { anchorStatuses, exercisesById, inspectMode, uber } from '../../state/store';
 import { push } from '../../state/nav';
 import { AnchorEmblem } from '../BodyIcon';
@@ -26,6 +27,7 @@ export function AnchorsScreen() {
           const whole = Math.floor(s.level + 1e-9);
           const frac = s.level >= 10 ? 1 : s.level - whole;
           const std = STANDARDS.anchors[s.anchor];
+          const next = nextRank(s);
           return (
             <button key={s.anchor} class="list-row" style={{ alignItems: 'flex-start' }} onClick={() => ex && push({ kind: 'exerciseDetail', id: ex.id })}>
               {/* Unrated anchors dim like stale ones, so a never-trained muscle never looks more alive than a trained one. */}
@@ -41,7 +43,14 @@ export function AnchorsScreen() {
                     </span>
                   </span>
                 </div>
-                <div class="sub">{ex?.name ?? std.lift}</div>
+                <div class="row-between">
+                  <span class="sub">{ex?.name ?? std.lift}</span>
+                  {next && (
+                    <span class="small muted num" style={{ flexShrink: 0 }}>
+                      {next.kg} kg to {next.name}
+                    </span>
+                  )}
+                </div>
                 <div class="bar" style={{ margin: '8px 0 6px' }}>
                   <i style={{ width: `${s.rated ? frac * 100 : 0}%`, opacity: s.stale ? 0.4 : 1 }} />
                 </div>
