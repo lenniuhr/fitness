@@ -1,6 +1,6 @@
 # Anchor pictures
 
-The muscle pictures in this folder are rendered from the Z-Anatomy model with
+The muscle pictures in this folder and in `../figure` are rendered from the Z-Anatomy model with
 the scripts in `tools/icons`. They are adapted material and are licensed
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 

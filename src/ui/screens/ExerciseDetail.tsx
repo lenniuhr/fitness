@@ -45,7 +45,7 @@ export function ExerciseDetail(props: { id: string }) {
         }
       />
       <div style={{ display: 'flex', gap: 16, alignItems: 'center', padding: '8px 16px' }}>
-        <BodyIcon primary={ex.primary} secondary={ex.secondary} size={150} full />
+        <BodyIcon primary={ex.primary} secondary={ex.secondary} size={120} full />
         <div class="stack" style={{ gap: 6 }}>
           <div>
             <div class="tiny muted">PRIMARY</div>

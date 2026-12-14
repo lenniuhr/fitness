@@ -20,6 +20,7 @@ import re
 
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -62,6 +63,52 @@ def figure_objects():
     return found
 
 
+# ---------- the abs ----------
+#
+# In the model the flat tendons of the side muscles run across the belly and
+# hide the abs. A trained body shows them, so the part of those sheets that
+# lies in front of the abs is removed.
+
+BELLY_COVER = re.compile(r"(External|Internal) abdominal oblique|Transversus abdominis")
+ABS = re.compile(r"Rectus abdominis")
+
+
+def world_points(o):
+    co = np.empty(len(o.data.vertices) * 3, dtype=np.float64)
+    o.data.vertices.foreach_get("co", co)
+    m = np.array(o.matrix_world, dtype=np.float64)
+    return co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+
+
+def uncover_abs(objects):
+    points = np.concatenate([world_points(o) for _, o in objects if ABS.search(o.name)])
+    # How far the abs reach to the side at each height, in 1 cm steps.
+    z0, z1 = points[:, 2].min(), points[:, 2].max()
+    steps = np.clip(((points[:, 2] - z0) / 0.01).astype(int), 0, int((z1 - z0) / 0.01))
+    reach = np.zeros(steps.max() + 1)
+    np.maximum.at(reach, steps, np.abs(points[:, 0]))
+    behind = points[:, 1].max() + 0.02  # the front of the body faces -y
+    for _, o in objects:
+        if not BELLY_COVER.search(o.name):
+            continue
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        world = o.matrix_world
+        gone = []
+        for face in bm.faces:
+            c = world @ face.calc_center_median()
+            if not (z0 <= c.z <= z1) or c.y > behind:
+                continue
+            if abs(c.x) < reach[min(int((c.z - z0) / 0.01), len(reach) - 1)] - 0.004:
+                gone.append(face)
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+
+
 # ---------- physique: from an average body to a bodybuilder ----------
 #
 # The model is an average man. The icons should show a trained one: wide
@@ -82,7 +129,7 @@ PUMP = {
     "lats": (0.0, 0.012),
     "upperBack": (0.0, 0.010),
     "glutes": (0.0, 0.008),
-    "abs": (0.0, 0.003),
+    "abs": (0.0, 0.006),
     "biceps": (0.80, 0.005),
     "triceps": (0.75, 0.005),
     "forearms": (0.50, 0.0),
@@ -245,6 +292,7 @@ def main():
     scene.collection.children.link(figure)
 
     objects = figure_objects()
+    uncover_abs(objects)
     arms = reshape(objects)
     table = []
     for index, (system, o) in enumerate(objects, start=1):

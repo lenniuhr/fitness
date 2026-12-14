@@ -32,6 +32,11 @@ def hex_rgb(h):
     return np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], dtype=np.float32) / 255
 
 
+# The lower back kite, in metres: height of its top, of its widest point and of
+# its bottom, and half its width.
+LOWER_BACK = (1.22, 1.06, 0.90, 0.06)
+
+
 def load(view):
     """The capture of one view, with each pixel's object mapped to its muscle group."""
     with open(os.path.join(CACHE, "objects.json"), encoding="utf-8") as f:
@@ -46,6 +51,20 @@ def load(view):
     z = np.load(os.path.join(CACHE, f"{view}.npz"))
     index = z["index"]
     group, tendon = lut[index], z["tendon"].copy()
+    if view == "back":
+        # In the model the lats run as one sheet down to the pelvis and cover the
+        # muscles along the spine. A muscle chart shows those as a kite between
+        # the lats, so that part of the sheet counts as lower back.
+        h, w = index.shape
+        px_per_m = h / 1.8
+        z_m = 0.855 + (h / 2 - np.arange(h)[:, None]) / px_per_m
+        x_m = np.abs(np.arange(w)[None, :] - w / 2) / px_per_m
+        top, widest, bottom, half = LOWER_BACK
+        up = np.clip((top - z_m) / (top - widest), 0, 1)
+        down = np.clip((z_m - bottom) / (widest - bottom), 0, 1)
+        reach = half * np.where(z_m >= widest, np.sin(np.pi / 2 * up), np.sin(np.pi / 2 * down)) ** 0.8
+        kite = (x_m < reach) & (z_m < top) & (z_m > bottom)
+        group[kite & np.isin(group, [GROUP_IDS["lats"], OTHER]) & (index > 0)] = GROUP_IDS["lowerBack"]
     # The lower back is a tendon sheet in the model. It must still take a highlight.
     tendon[group == GROUP_IDS["lowerBack"]] = False
     # The quads end in a band that runs under the kneecap down to the shin. The
@@ -354,10 +373,72 @@ def export_app(caps):
     print("APP icons written")
 
 
+# ---------- the figure for exercise pictures ----------
+#
+# An exercise can highlight any mix of muscles, so its picture is put together
+# in the app: one picture of the whole body per view, and on top one layer per
+# highlighted muscle. A layer holds only the pixels that change when its muscle
+# is lit, so the dark lines of the body stay as they are.
+FIGURE = os.path.join(HERE, "..", "..", "src", "assets", "figure")
+# One picture pixel covers this many capture pixels.
+FIGURE_SCALE = 5
+# The view an exercise picture shows when this muscle is its main muscle.
+HOME_VIEW = {
+    "chest": "front", "shoulders": "front", "sideDelts": "front", "biceps": "front", "forearms": "front",
+    "abs": "front", "quads": "front",
+    "upperBack": "back", "lats": "back", "lowerBack": "back", "triceps": "back", "glutes": "back",
+    "hamstrings": "back", "calves": "back",
+}  # fmt: skip
+# A muscle gets a layer in its other view too if at least this share of it shows there.
+SHOWS_FROM = 0.10
+
+
+def box_of(mask):
+    ys, xs = np.nonzero(mask)
+    return [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
+
+
+def export_figure(caps):
+    style = STYLES[APP_STYLE]
+    f = FIGURE_SCALE
+    # One frame for both views: the body with a small margin, centred.
+    half_w = half_h = 0
+    for cap in caps.values():
+        h, w = cap["index"].shape
+        ys, xs = np.nonzero(cap["covered"])
+        half_w = max(half_w, w / 2 - xs.min(), xs.max() - w / 2)
+        half_h = max(half_h, h / 2 - ys.min(), ys.max() - h / 2)
+    out_w, out_h = 2 * int(np.ceil(half_w / f + 4)), 2 * int(np.ceil(half_h / f + 4))
+    area = {view: {name: int((cap["group"] == i).sum()) for name, i in GROUP_IDS.items()} for view, cap in caps.items()}
+    muscles = {name: {"view": HOME_VIEW[name], "layers": {}} for name in GROUPS}
+    for view, cap in caps.items():
+        h, w = cap["index"].shape
+        win, _ = crop(cap, w / 2, h / 2, out_w * f, out_w, out_h)
+        base = draw(win, f, style, line_scale=1.5)
+        write_png(os.path.join(FIGURE, f"{view}.png"), base)
+        for name in GROUPS:
+            if area[view][name] < SHOWS_FROM * max(a[name] for a in area.values()):
+                continue
+            lit = draw(win, f, style, [name], [], line_scale=1.5)
+            changed = np.abs(lit - base).max(axis=-1) > 1 / 255
+            x, y, bw, bh = box_of(changed)
+            layer = np.where(changed[..., None], lit, 0)[y : y + bh, x : x + bw]
+            write_png(os.path.join(FIGURE, f"{view}-{name}.png"), layer)
+            left = changed.copy()
+            left[:, out_w // 2 :] = False
+            # "side" is the part on the left of the picture, for muscles shown one arm at a time.
+            muscles[name]["layers"][view] = {"box": [x, y, bw, bh], "side": box_of(left) if left.any() else [x, y, bw, bh]}
+    with open(os.path.join(FIGURE, "figure.json"), "w", encoding="utf-8") as fh:
+        json.dump({"width": out_w, "height": out_h, "muscles": muscles}, fh, indent=1)
+        fh.write("\n")
+    print("FIGURE written:", out_w, "x", out_h)
+
+
 def main():
     caps = {view: load(view) for view in ("front", "back")}
     if sys.argv[1:] == ["app"]:
         export_app(caps)
+        export_figure(caps)
         return
     only = sys.argv[1:] or list(STYLES)
     for key, style in STYLES.items():

@@ -26,7 +26,8 @@ Blender 5.2 with its bundled Python is enough. From the repository root:
 # 1. Capture (about 40 s). Writes tools/icons/source/cache/.
 blender -b --disable-autoexec tools/icons/source/Startup.blend --python tools/icons/render.py
 
-# 2a. The pictures for the app. Writes src/assets/anchors/.
+# 2a. The pictures for the app. Writes src/assets/anchors/ (rank emblems)
+#     and src/assets/figure/ (body and muscle layers for exercise pictures).
 <blender>/5.2/python/bin/python tools/icons/style.py app
 
 # 2b. Previews of all style variants. Writes tools/icons/out/.
