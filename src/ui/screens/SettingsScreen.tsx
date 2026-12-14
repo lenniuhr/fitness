@@ -186,8 +186,24 @@ export function SettingsScreen() {
         </button>
       </div>
 
-      {/* The rank emblem ornaments are CC BY 3.0, which asks for this credit. */}
+      {/* The muscle pictures in the rank emblems are adapted from Z-Anatomy, which asks for this credit. */}
       <div class="pad small faint" style={{ marginTop: 32, textAlign: 'center' }}>
+        Muscle pictures adapted from{' '}
+        <a href="https://www.z-anatomy.com" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+          Z-Anatomy
+        </a>
+        ,{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+          CC BY-SA 4.0
+        </a>
+        , based on BodyParts3D by The Database Center for Life Science,{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+          CC BY 4.0
+        </a>
+      </div>
+
+      {/* The rank emblem ornaments are CC BY 3.0, which asks for this credit. */}
+      <div class="pad small faint" style={{ marginTop: 8, textAlign: 'center' }}>
         Wreath, star, diamond and crown by Lorc,{' '}
         <a href="https://game-icons.net" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
           game-icons.net

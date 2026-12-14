@@ -13,6 +13,7 @@ import { useId } from 'preact/hooks';
 import { rankIndex } from '../core/levels';
 import type { AnchorId, LoadType, MuscleId } from '../core/types';
 import { CUT, FRAME_R, RANK_COLOURS, TRACK_R, hexPath, ornamentColour, ornamentsFor, progressDash, softHexPath } from './emblem';
+import { anchorIcon } from './anchorIcons';
 import { ORNAMENT_PATHS } from './ornaments';
 
 type Box = [number, number, number, number];
@@ -180,34 +181,20 @@ export function BodyIcon(props: { primary: MuscleId; secondary: MuscleId[]; load
   );
 }
 
-const ANCHOR_MUSCLE: Record<AnchorId, MuscleId> = {
-  chest: 'chest',
-  lats: 'lats',
-  upperBack: 'upperBack',
-  shoulders: 'shoulders',
-  quads: 'quads',
-  hamstrings: 'hamstrings',
-  biceps: 'biceps',
-  triceps: 'triceps',
-};
-
 /**
  * Rank emblems for the eight anchors (spec "Rank emblems", design B2): the
  * anchor's muscle in a hexagon frame in its rank colour, with an ornament behind
  * the frame that grows per rank. The pink outline is the progress inside the
- * current level. Divisions I and II share one emblem.
+ * current level. Divisions I and II share one emblem. The muscle is a picture
+ * rendered from a 3D anatomy model, not the schematic figure above.
  */
 export function AnchorEmblem(props: { anchor: AnchorId; level: number; size?: number; stale?: boolean }) {
   const size = props.size ?? 64;
   const id = useId();
-  const muscle = ANCHOR_MUSCLE[props.anchor];
-  const viewBox = cropBox(props.anchor === 'hamstrings' ? ['hamstrings', 'glutes'] : [muscle]);
   const rank = rankIndex(props.level);
   const [base, shade] = RANK_COLOURS[rank];
   const ornaments = ornamentsFor(rank);
   const dash = progressDash(props.level);
-  // At level 0 nothing is earned yet, so the muscle stays grey.
-  const lit = props.level > 0 ? ACCENT : '#85878f';
   return (
     <svg width={size} height={size} viewBox="-64 -64 128 128" aria-hidden="true" style={{ flexShrink: 0, opacity: props.stale ? 0.55 : 1 }}>
       <clipPath id={`${id}f`}>
@@ -231,13 +218,7 @@ export function AnchorEmblem(props: { anchor: AnchorId; level: number; size?: nu
       <path d={softHexPath(FRAME_R, 6)} fill={shade} />
       <path d={softHexPath(FRAME_R - 1, 6)} transform="translate(0,-1)" fill={base} />
       <path d={hexPath(38.4)} fill="#111216" />
-      <g clip-path={`url(#${id}f)`}>
-        <svg x={-30} y={-30} width={60} height={60} viewBox={viewBox}>
-          {SILHOUETTE.map((s, i) => render(s, '#26272d', 1, `s${i}`))}
-          {SHAPES[muscle].map((s, i) => render(s, lit, 1, `m${i}`))}
-          {props.anchor === 'hamstrings' && SHAPES.glutes.map((s, i) => render(s, lit, 0.45, `g${i}`))}
-        </svg>
-      </g>
+      <image href={anchorIcon(props.anchor, props.level)} x={-30} y={-30} width={60} height={60} clip-path={`url(#${id}f)`} />
       <path d={hexPath(TRACK_R)} fill="none" stroke="#34363d" stroke-width={3.4} stroke-linejoin="round" />
       {dash > 2 && (
         <path d={hexPath(TRACK_R)} fill="none" stroke={ACCENT} stroke-width={3.4} stroke-linejoin="round" stroke-linecap="round" stroke-dasharray={`${dash.toFixed(2)} 999`} />
