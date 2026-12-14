@@ -4,8 +4,9 @@
 
 import { useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
+import { applyExerciseForm } from '../../core/exerciseForm';
 import { newId } from '../../core/ids';
-import { LOAD_TYPES, LOAD_TYPE_LABELS, MUSCLES, MUSCLE_LABELS, type Exercise, type LoadType, type MuscleId } from '../../core/types';
+import { LOAD_TYPES, LOAD_TYPE_LABELS, MUSCLES, MUSCLE_LABELS, type LoadType, type MuscleId } from '../../core/types';
 import { pop } from '../../state/nav';
 import { deleteExercise, exerciseInUse, exercisesById, saveExercise } from '../../state/store';
 import { BodyIcon } from '../BodyIcon';
@@ -17,15 +18,13 @@ export function ExerciseEditor(props: { id?: string }) {
   const [primary, setPrimary] = useState<MuscleId>(existing?.primary ?? 'chest');
   const [secondary, setSecondary] = useState<MuscleId[]>(existing?.secondary ?? []);
   const [loadType, setLoadType] = useState<LoadType>(existing?.loadType ?? 'machine');
+  const [note, setNote] = useState(existing?.note ?? '');
   const locked = !!existing?.anchor;
   const valid = name.trim().length > 0;
 
   const save = () => {
     if (!valid) return;
-    const ex: Exercise = existing
-      ? { ...existing, name: name.trim(), ...(locked ? {} : { primary, secondary: secondary.filter((m) => m !== primary), loadType }) }
-      : { id: newId(), name: name.trim(), primary, secondary: secondary.filter((m) => m !== primary), loadType, createdAt: clock.nowIso() };
-    saveExercise(ex);
+    saveExercise(applyExerciseForm({ name, primary, secondary, loadType, note }, existing, { id: newId(), createdAt: clock.nowIso() }));
     pop();
   };
 
@@ -49,6 +48,10 @@ export function ExerciseEditor(props: { id?: string }) {
       <div class="field">
         <label>Name</label>
         <input class="text-input" value={name} placeholder="e.g. Lat Pulldown (Neutral Grip)" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+      </div>
+      <div class="field">
+        <label>Details (optional)</label>
+        <input class="text-input" value={note} placeholder="e.g. machine brand, gym, seat height" onInput={(e) => setNote((e.target as HTMLInputElement).value)} />
       </div>
       {locked && <div class="hint quiet">This is an anchor lift for the strength levels, so its muscles and load type are fixed.</div>}
       <div class="field">

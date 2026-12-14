@@ -75,6 +75,8 @@ export interface Exercise {
   loadType: LoadType;
   /** Set only on the eight anchor lifts, which are locked in the editor. */
   anchor?: AnchorId;
+  /** Free text, such as the machine's brand or the gym. */
+  note?: string;
   createdAt: string;
 }
 
