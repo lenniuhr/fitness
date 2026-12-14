@@ -6,8 +6,8 @@ export function fmtKg(kg: number): string {
 }
 
 /**
- * Levels are cut, not rounded, to one decimal so the number never claims a tier
- * the lifter has not reached: 5.96 shows as "5.9 · Novice", not "6.0 · Novice".
+ * Levels are cut, not rounded, to one decimal so the number never claims a rank
+ * the lifter has not reached: 5.96 shows as "5.9 · Gold II", not "6.0 · Gold II".
  */
 export function fmtLevel(level: number): string {
   return (Math.floor(level * 10 + 1e-9) / 10).toFixed(1);

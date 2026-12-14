@@ -3,7 +3,7 @@
 // the best recent set and a stale marker.
 
 import { fmtKg, fmtLevel, fmtLoad, fmtShortDate } from '../../core/format';
-import { ANCHOR_LABELS, STANDARDS, tierName } from '../../core/levels';
+import { ANCHOR_LABELS, STANDARDS, rankName } from '../../core/levels';
 import { anchorStatuses, exercisesById, inspectMode, uber } from '../../state/store';
 import { push } from '../../state/nav';
 import { AnchorEmblem } from '../BodyIcon';
@@ -37,7 +37,7 @@ export function AnchorsScreen() {
                     {s.rated ? fmtLevel(s.level) : '0'}
                     <span class="small muted" style={{ fontWeight: 500 }}>
                       {' · '}
-                      {s.rated ? tierName(s.level) : 'unrated'}
+                      {s.rated ? rankName(s.level) : 'unrated'}
                     </span>
                   </span>
                 </div>

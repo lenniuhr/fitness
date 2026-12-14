@@ -3,7 +3,7 @@
 
 import { clock } from '../../core/clock';
 import { fmtClock, fmtDate, fmtLevel } from '../../core/format';
-import { ANCHOR_LABELS, allAnchorStatuses, tierName } from '../../core/levels';
+import { ANCHOR_LABELS, allAnchorStatuses, rankName } from '../../core/levels';
 import { basisOf, findLastTimes, targetMet, workingSets } from '../../core/suggest';
 import { entryStart } from '../../core/fatigue';
 import { summaryWorkoutId, workoutOpen } from '../../state/nav';
@@ -77,7 +77,7 @@ export function Summary(props: { workoutId: string }) {
                   <span class="num accent" style={{ fontWeight: 700 }}>
                     {fmtLevel(a.level)}
                   </span>
-                  <span class="small muted">{tierName(a.level)}</span>
+                  <span class="small muted">{rankName(a.level)}</span>
                 </div>
               );
             })}

@@ -1,9 +1,9 @@
-// The über ring: the integer part of the level is the big number with its tier
+// The über ring: the integer part of the level is the big number with its rank
 // name, the fraction is the ring fill. A consistency bonus (v2) is drawn as a
 // differently coloured segment after the fill, so strength and attendance stay
 // distinguishable.
 
-import { tierName } from '../core/levels';
+import { rankName } from '../core/levels';
 
 export function Ring(props: { level: number; bonus?: number; size?: number; stroke?: number }) {
   const size = props.size ?? 220;
@@ -49,7 +49,7 @@ export function Ring(props: { level: number; bonus?: number; size?: number; stro
       </svg>
       <div class="ring-center">
         <div class="big num">{whole}</div>
-        <div class="tier">{tierName(whole)}</div>
+        <div class="tier">{rankName(whole)}</div>
         <div class="frac num">{whole >= 10 ? 'top level' : `${Math.floor(frac * 100)}% to ${whole + 1}`}</div>
       </div>
     </div>

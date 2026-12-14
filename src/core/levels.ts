@@ -35,14 +35,11 @@ export const DECAY_PERIOD_MS = 8 * WEEK;
 /** Used for the standards when no bodyweight has been logged yet. */
 export const DEFAULT_BODYWEIGHT = 80;
 
-export const TIERS = [
-  { level: 0, name: 'Starter' },
-  { level: 2, name: 'Beginner' },
-  { level: 4, name: 'Novice' },
-  { level: 6, name: 'Intermediate' },
-  { level: 8, name: 'Advanced' },
-  { level: 10, name: 'Elite' },
-] as const;
+/**
+ * One rank per two levels, starting at each even level, which is also where the
+ * standards table has its columns. Challenger is level 10 alone.
+ */
+export const RANKS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Challenger'] as const;
 
 export const ANCHOR_LABELS: Record<AnchorId, string> = {
   chest: 'Chest',
@@ -60,11 +57,19 @@ export function epley(weight: number, reps: number): number {
   return weight * (1 + reps / 30);
 }
 
-/** The tier reached so far: the display shows "5.9 · Novice", "6.1 · Intermediate". */
-export function tierName(level: number): string {
-  let name: string = TIERS[0].name;
-  for (const t of TIERS) if (level >= t.level) name = t.name;
-  return name;
+/** Index into RANKS of the rank reached so far: 0 for Bronze, 5 for Challenger. */
+export function rankIndex(level: number): number {
+  return Math.max(0, Math.min(RANKS.length - 1, Math.floor(level / 2 + 1e-9)));
+}
+
+/**
+ * The rank reached so far, with its division: the display shows "5.9 · Gold II",
+ * "6.1 · Platinum I". The division is the whole level, even I and odd II.
+ */
+export function rankName(level: number): string {
+  const rank = rankIndex(level);
+  if (rank === RANKS.length - 1) return RANKS[rank];
+  return `${RANKS[rank]} ${Math.floor(level + 1e-9) % 2 === 1 ? 'II' : 'I'}`;
 }
 
 /**

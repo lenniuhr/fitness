@@ -4,7 +4,7 @@
 // without a sentence explaining it. The ring being worked on fills along its arc.
 
 import { fmtLevel } from '../core/format';
-import { tierName, type AnchorStatus } from '../core/levels';
+import { rankName, type AnchorStatus } from '../core/levels';
 import type { AnchorId } from '../core/types';
 
 const W = 382;
@@ -38,7 +38,7 @@ const arc = (r: number, from: number, to: number) => `M${point(r, from)} A${r},$
 export function LevelWheel(props: { level: number; anchors: AnchorStatus[] }) {
   const step = (2 * Math.PI) / props.anchors.length;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} class="level-wheel" role="img" aria-label={`Level ${fmtLevel(props.level)}, ${tierName(props.level)}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} class="level-wheel" role="img" aria-label={`Level ${fmtLevel(props.level)}, ${rankName(props.level)}`}>
       {props.anchors.map((s, n) => {
         // Half a step of offset puts four wedges on each side, so no label sits
         // at the very left or right where the space is smallest.
@@ -74,7 +74,7 @@ export function LevelWheel(props: { level: number; anchors: AnchorStatus[] }) {
         {fmtLevel(props.level)}
       </text>
       <text x={CX} y={CY + 25} text-anchor="middle" class="wheel-tier">
-        {tierName(props.level)}
+        {rankName(props.level)}
       </text>
     </svg>
   );

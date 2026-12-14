@@ -6,8 +6,9 @@ import {
   anchorStatus,
   epley,
   levelFromLoad,
+  rankIndex,
+  rankName,
   tierLoads,
-  tierName,
   uberLevel,
 } from './levels';
 import type { BodyweightEntry, Exercise, Workout } from './types';
@@ -80,10 +81,29 @@ describe('level scale', () => {
   it('caps at elite', () => {
     expect(levelFromLoad(400, tiers)).toBe(10);
   });
-  it('names the tier reached', () => {
-    expect(tierName(5.96)).toBe('Novice');
-    expect(tierName(6.1)).toBe('Intermediate');
-    expect(tierName(1.2)).toBe('Starter');
+});
+
+describe('ranks', () => {
+  it('names two divisions per rank: even level I, odd level II', () => {
+    expect(rankName(0)).toBe('Bronze I');
+    expect(rankName(1.2)).toBe('Bronze II');
+    expect(rankName(2)).toBe('Silver I');
+    expect(rankName(3.5)).toBe('Silver II');
+    expect(rankName(4.99)).toBe('Gold I');
+    expect(rankName(5.96)).toBe('Gold II');
+    expect(rankName(6.1)).toBe('Platinum I');
+    expect(rankName(7)).toBe('Platinum II');
+    expect(rankName(8.4)).toBe('Diamond I');
+    expect(rankName(9.99)).toBe('Diamond II');
+  });
+  it('names level 10 Challenger, with no division', () => {
+    expect(rankName(10)).toBe('Challenger');
+  });
+  it('gives the rank index without the division', () => {
+    expect(rankIndex(0)).toBe(0);
+    expect(rankIndex(5.96)).toBe(2);
+    expect(rankIndex(9.99)).toBe(4);
+    expect(rankIndex(10)).toBe(5);
   });
 });
 
