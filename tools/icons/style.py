@@ -314,12 +314,16 @@ ANCHORS = {
     "chest": ("front", ["chest"], [], False, False),
     "lats": ("back", ["lats"], [], False, False),
     "upperBack": ("back", ["upperBack"], [], False, False),
-    "shoulders": ("front", ["shoulders", "sideDelts"], [], False, False),
+    "shoulders": ("front", ["shoulders", "sideDelts"], [], True, False),
     "quads": ("front", ["quads"], [], False, True),
     "hamstrings": ("back", ["hamstrings"], ["glutes"], False, True),
     "biceps": ("front", ["biceps"], [], True, False),
     "triceps": ("back", ["triceps"], [], True, False),
 }
+
+# A wider window than usual, in metres. One shoulder alone is hard to place; with
+# some chest and upper arm around it, it reads as a shoulder.
+ANCHOR_MIN_M = {"shoulders": 0.42}
 
 # Exercise icon examples: view, primary, secondaries.
 EXERCISES = {
@@ -342,7 +346,7 @@ def export_app(caps):
     os.makedirs(APP_ICONS, exist_ok=True)
     lit = STYLES[APP_STYLE]
     for name, (view, primary, secondary, one_side, no_arms) in ANCHORS.items():
-        cx, cy, size = focus(caps[view], primary + secondary, one_side)
+        cx, cy, size = focus(caps[view], primary + secondary, one_side, min_m=ANCHOR_MIN_M.get(name, 0.34))
         win, f = crop(caps[view], cx, cy, size, APP_PX, APP_PX)
         win = without_arms(win) if no_arms else win
         for suffix, style in (("", lit), ("-idle", dict(lit, **APP_IDLE))):
@@ -365,7 +369,7 @@ def main():
             win, f = crop(cap, w / 2, h / 2, 2100, 300, 600)
             write_png(os.path.join(folder, f"body-{view}.png"), draw(win, f, style))
         for name, (view, primary, secondary, one_side, no_arms) in ANCHORS.items():
-            cx, cy, size = focus(caps[view], primary + secondary, one_side)
+            cx, cy, size = focus(caps[view], primary + secondary, one_side, min_m=ANCHOR_MIN_M.get(name, 0.34))
             # Large: shown at 60 px inside a 128 px emblem. Small: at 30 px inside a 64 px emblem,
             # with lines twice as heavy so they survive the smaller size.
             win, f = crop(caps[view], cx, cy, size, 180, 180)
