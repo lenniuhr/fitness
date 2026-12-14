@@ -20,7 +20,8 @@ GROUPS = {
     "quads": r"Rectus femoris|Vastus",
     "hamstrings": r"biceps femoris|Semitendinosus muscle|Semimembranosus muscle",
     "glutes": r"Gluteus (maximus|medius)",
-    "calves": r"gastrocnemius|Soleus",
+    # With the Achilles tendon, so a calf does not end in mid-air above the heel.
+    "calves": r"gastrocnemius|Soleus|Calcaneal tendon",
     "lats": r"Latissimus dorsi",
     "upperBack": r"trapezius|Rhomboid|Infraspinatus|Teres (major|minor)",
     "lowerBack": r"Posterior layer of thoracolumbar fascia|Iliocostalis lumborum|Longissimus thoracis|Multifidus lumborum",

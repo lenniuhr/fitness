@@ -32,6 +32,10 @@ def hex_rgb(h):
     return np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], dtype=np.float32) / 255
 
 
+# Where the abs end: height in metres on the midline, and how much higher per
+# metre to the side.
+ABS_END = (0.955, 0.5)
+
 # The lower back kite, in metres: height of its top, of its widest point and of
 # its bottom, and half its width.
 LOWER_BACK = (1.22, 1.06, 0.90, 0.06)
@@ -40,7 +44,8 @@ LOWER_BACK = (1.22, 1.06, 0.90, 0.06)
 def load(view):
     """The capture of one view, with each pixel's object mapped to its muscle group."""
     with open(os.path.join(CACHE, "objects.json"), encoding="utf-8") as f:
-        objects = json.load(f)["objects"]
+        capture = json.load(f)
+    objects = capture["objects"]
     lut = np.zeros(max(o["index"] for o in objects) + 1, dtype=np.uint8)
     arm_lut = np.zeros(lut.shape, dtype=bool)
     for o in objects:
@@ -51,14 +56,19 @@ def load(view):
     z = np.load(os.path.join(CACHE, f"{view}.npz"))
     index = z["index"]
     group, tendon = lut[index], z["tendon"].copy()
+    # Height above the floor and distance from the middle of the body, in metres.
+    h, w = index.shape
+    px_per_m = h / 1.8
+    z_m = 0.855 + (h / 2 - np.arange(h)[:, None]) / px_per_m
+    x_m = np.abs(np.arange(w)[None, :] - w / 2) / px_per_m
+    if view == "front":
+        # The muscle runs on to the pubic bone. What reads as abs ends higher, in a V.
+        low, slope = ABS_END
+        group[(group == GROUP_IDS["abs"]) & (z_m < low + slope * x_m)] = OTHER
     if view == "back":
         # In the model the lats run as one sheet down to the pelvis and cover the
         # muscles along the spine. A muscle chart shows those as a kite between
         # the lats, so that part of the sheet counts as lower back.
-        h, w = index.shape
-        px_per_m = h / 1.8
-        z_m = 0.855 + (h / 2 - np.arange(h)[:, None]) / px_per_m
-        x_m = np.abs(np.arange(w)[None, :] - w / 2) / px_per_m
         top, widest, bottom, half = LOWER_BACK
         up = np.clip((top - z_m) / (top - widest), 0, 1)
         down = np.clip((z_m - bottom) / (widest - bottom), 0, 1)
@@ -75,10 +85,14 @@ def load(view):
         rows = np.nonzero(kneecap.any(axis=1))[0]
         below = np.arange(index.shape[0])[:, None] > (rows[0] + rows[-1]) / 2
         group[(group == GROUP_IDS["quads"]) & tendon & below] = OTHER
+    # The forearm muscles run on as long tendons into the fingers. A highlight
+    # stops at the wrist, so the hand never takes the colour of the forearm.
+    wrist_row = index.shape[0] / 2 - (capture["wristZM"] - 0.855) * index.shape[0] / 1.8
+    plain = (group == GROUP_IDS["forearms"]) & (np.arange(index.shape[0])[:, None] > wrist_row)
     normal = z["normal"].astype(np.float32) / 127
     # Blender's shader camera space looks along +z. Flip it so +z faces the viewer.
     normal[..., 2] *= -1
-    return {"index": index, "group": group, "normal": normal, "covered": z["covered"], "tendon": tendon, "arm": arm_lut[index]}
+    return {"index": index, "group": group, "normal": normal, "covered": z["covered"], "tendon": tendon, "arm": arm_lut[index], "plain": plain}
 
 
 def without_arms(win):
@@ -207,6 +221,8 @@ def crop(cap, cx, cy, width_px, out_w, out_h):
 def draw(win, f, style, primary=(), secondary=(), line_scale=1.0):
     """Paints one icon at capture size and scales it down. Returns premultiplied RGBA floats."""
     group, covered, tendon = win["group"], win["covered"], win["tendon"]
+    # Lines follow every muscle; colour only goes where a highlight is allowed.
+    paint = np.where(win["plain"], OTHER, group)
     light = np.array(style["light"], dtype=np.float32)
     light /= np.linalg.norm(light)
     lit = np.clip((win["normal"] * light).sum(axis=-1), 0, 1)
@@ -225,10 +241,10 @@ def draw(win, f, style, primary=(), secondary=(), line_scale=1.0):
     # With hard-edged tendons, a highlight colours only the muscle belly.
     belly = ~tendon if hard_tendon else np.ones(group.shape, dtype=bool)
     for name in secondary:
-        m = (group == GROUP_IDS[name]) & belly
+        m = (paint == GROUP_IDS[name]) & belly
         rgb[m] = body[band][m] * 0.45 + accent[band][m] * 0.55
     for name in primary:
-        m = (group == GROUP_IDS[name]) & belly
+        m = (paint == GROUP_IDS[name]) & belly
         rgb[m] = accent[band][m]
     if style["tendon"] and style["tendonBlend"]:
         # Soft tendons: the muscle colour, highlight included, fades into the tendon colour.
@@ -239,10 +255,10 @@ def draw(win, f, style, primary=(), secondary=(), line_scale=1.0):
             # so the whole muscle reads as selected.
             pale = ramp(style["tendonAccent"])[band]
             for name in secondary:
-                m = group == GROUP_IDS[name]
+                m = paint == GROUP_IDS[name]
                 tendon_rgb[m] = tendon_rgb[m] * 0.45 + pale[m] * 0.55
             for name in primary:
-                m = group == GROUP_IDS[name]
+                m = paint == GROUP_IDS[name]
                 tendon_rgb[m] = pale[m]
         rgb = rgb * (1 - share) + tendon_rgb * share
     alpha = covered.astype(np.float32)

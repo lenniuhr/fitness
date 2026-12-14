@@ -69,6 +69,7 @@ def figure_objects():
 # hide the abs. A trained body shows them, so the part of those sheets that
 # lies in front of the abs is removed.
 
+WRIST = re.compile(r"^(Lunate|Scaphoid|Triquetrum) bone")
 BELLY_COVER = re.compile(r"(External|Internal) abdominal oblique|Transversus abdominis")
 ABS = re.compile(r"Rectus abdominis")
 
@@ -294,6 +295,8 @@ def main():
     objects = figure_objects()
     uncover_abs(objects)
     arms = reshape(objects)
+    # Where the hand begins: the top of the wrist bones next to the forearm.
+    wrist_z = max(world_points(o)[:, 2].max() for _, o in objects if WRIST.search(o.name))
     table = []
     for index, (system, o) in enumerate(objects, start=1):
         figure.objects.link(o)
@@ -360,7 +363,7 @@ def main():
         print(f"ICONS {view}: {int((data[..., 3] > 0.5).sum())} px covered, {100 * whole.mean():.3f}% clean indices")
 
     with open(os.path.join(CACHE, "objects.json"), "w", encoding="utf-8") as f:
-        json.dump({"width": WIDTH, "height": HEIGHT, "frameHeightM": FRAME_HEIGHT_M, "objects": table}, f)
+        json.dump({"width": WIDTH, "height": HEIGHT, "frameHeightM": FRAME_HEIGHT_M, "wristZM": wrist_z, "objects": table}, f)
     print(f"ICONS done: {len(table)} objects")
 
 
