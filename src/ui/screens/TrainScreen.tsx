@@ -44,7 +44,7 @@ export function TrainScreen() {
         <b class="num">{done}</b> of <span class="num">{settings.value.weeklyTarget}</span> this week
       </div>
 
-      <div class="section-label">Workouts</div>
+      <div class="section-label">Routines</div>
       <div class="list">
         {sortedTemplates.value.map((t) => {
           const last = lastDone.get(t.id);
@@ -65,7 +65,7 @@ export function TrainScreen() {
         })}
         {sortedTemplates.value.length === 0 && (
           <div class="empty small">
-            No workouts planned yet. Build them in <b>Plan</b>, or start an empty workout.
+            No routines yet. Build them in <b>Plan</b>, or start an empty workout.
           </div>
         )}
       </div>

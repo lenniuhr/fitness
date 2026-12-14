@@ -16,7 +16,7 @@ import { IconClose, IconGrip, IconPlus, IconUp } from '../icons';
 export function TemplateEditor(props: { id: string }) {
   const t = templates.value.find((x) => x.id === props.id);
   const [pickingFor, setPickingFor] = useState<string | null>(null);
-  if (!t) return <Header back title="Workout" />;
+  if (!t) return <Header back title="Routine" />;
 
   const save = (next: Template) => saveTemplate(next);
   const updateSlot = (slotId: string, patch: Partial<Slot>) => save({ ...t, slots: t.slots.map((s) => (s.id === slotId ? { ...s, ...patch } : s)) });
@@ -127,14 +127,14 @@ export function TemplateEditor(props: { id: string }) {
           <IconUp size={18} /> Move up on the home screen
         </button>
         <ConfirmButton
-          label="Delete workout"
-          confirmLabel="Tap again to delete this workout plan"
+          label="Delete routine"
+          confirmLabel="Tap again to delete this routine"
           onConfirm={() => {
             deleteTemplate(t.id);
             pop();
           }}
         />
-        <div class="small faint">Deleting a plan keeps every finished workout in History.</div>
+        <div class="small faint">Deleting a routine keeps every finished workout in History.</div>
       </div>
       {pickingSlot && (
         <ExercisePicker

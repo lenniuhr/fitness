@@ -1,5 +1,6 @@
-// Plan: the workout templates (slots, pools, rep ranges, rest times) and the
-// exercise library with its add form.
+// Plan: the routines (slots, pools, rep ranges, rest times) and the exercise
+// library with its add form. A routine is what the code calls a template: the
+// plan a workout is started from. "Workout" is kept for one finished session.
 
 import { useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
@@ -27,7 +28,7 @@ export function PlanScreen() {
         value={mode}
         onChange={change}
         options={[
-          { value: 'workouts', label: 'Workouts' },
+          { value: 'workouts', label: 'Routines' },
           { value: 'exercises', label: 'Exercises' },
         ]}
       />
@@ -39,12 +40,18 @@ export function PlanScreen() {
 function TemplateList() {
   const list = sortedTemplates.value;
   const create = () => {
-    const t = { id: newId(), name: 'New workout', slots: [], order: list.length ? Math.max(...list.map((x) => x.order)) + 1 : 0, createdAt: clock.nowIso() };
+    const t = { id: newId(), name: 'New routine', slots: [], order: list.length ? Math.max(...list.map((x) => x.order)) + 1 : 0, createdAt: clock.nowIso() };
     saveTemplate(t);
     push({ kind: 'templateEditor', id: t.id });
   };
   return (
     <div>
+      {/* Adding comes first, so it stays in reach however long the list gets. */}
+      <div class="pad" style={{ marginTop: 8 }}>
+        <button class="btn ghost block" onClick={create}>
+          <IconPlus size={18} /> New routine
+        </button>
+      </div>
       <div class="list" style={{ marginTop: 8 }}>
         {list.map((t) => (
           <button key={t.id} class="list-row" onClick={() => push({ kind: 'templateEditor', id: t.id })}>
@@ -56,12 +63,7 @@ function TemplateList() {
           </button>
         ))}
       </div>
-      {list.length === 0 && <div class="empty small">No workouts yet. A workout is an ordered list of slots, each with a pool of exercises.</div>}
-      <div class="pad" style={{ marginTop: 16 }}>
-        <button class="btn ghost block" onClick={create}>
-          <IconPlus size={18} /> New workout
-        </button>
-      </div>
+      {list.length === 0 && <div class="empty small">No routines yet. A routine is an ordered list of slots, each with a pool of exercises.</div>}
     </div>
   );
 }
@@ -72,6 +74,11 @@ function Library() {
   const list = exercises.value.filter((e) => !needle || e.name.toLowerCase().includes(needle)).sort((a, b) => a.name.localeCompare(b.name));
   return (
     <div>
+      <div class="pad" style={{ marginTop: 8 }}>
+        <button class="btn ghost block" onClick={() => push({ kind: 'exerciseEditor' })}>
+          <IconPlus size={18} /> New exercise
+        </button>
+      </div>
       <input class="text-input search" placeholder="Search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
       {MUSCLES.map((m) => {
         const items = list.filter((e) => e.primary === m);
@@ -94,11 +101,6 @@ function Library() {
           </div>
         );
       })}
-      <div class="pad" style={{ marginTop: 16 }}>
-        <button class="btn ghost block" onClick={() => push({ kind: 'exerciseEditor' })}>
-          <IconPlus size={18} /> New exercise
-        </button>
-      </div>
     </div>
   );
 }
