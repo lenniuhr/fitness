@@ -6,3 +6,10 @@ dev-dist/
 
 # Hevy exports hold private training data and must never reach the public repo.
 /import/
+
+# The Z-Anatomy model is too large for GitHub. tools/icons/README.md says how to fetch it.
+/tools/icons/source/
+# Preview renders from style iterations.
+/tools/icons/out/
+# Python bytecode from the icon scripts.
+__pycache__/
