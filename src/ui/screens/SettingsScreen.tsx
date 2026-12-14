@@ -186,7 +186,16 @@ export function SettingsScreen() {
         </button>
       </div>
 
-      <div class="pad small faint" style={{ marginTop: 32, textAlign: 'center' }} onClick={onVersionTap}>
+      {/* The rank emblem ornaments are CC BY 3.0, which asks for this credit. */}
+      <div class="pad small faint" style={{ marginTop: 32, textAlign: 'center' }}>
+        Wreath, star, diamond and crown by Lorc,{' '}
+        <a href="https://game-icons.net" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+          game-icons.net
+        </a>
+        , CC BY 3.0
+      </div>
+
+      <div class="pad small faint" style={{ marginTop: 8, textAlign: 'center' }} onClick={onVersionTap}>
         Fitness {APP_VERSION} · profile {profileId.value}
         {debugEnabled.value ? ' · debug on' : ''}
       </div>
