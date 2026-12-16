@@ -15,6 +15,7 @@
 # (CC BY 4.0). Pictures made from it are derivative works under CC BY-SA 4.0.
 
 import json
+import math
 import os
 import re
 
@@ -22,6 +23,7 @@ import sys
 
 import bmesh
 import bpy
+import mathutils
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,7 +35,7 @@ CACHE = os.path.join(HERE, "source", "cache")
 # Pixels of the capture. The figure is 1.71 m tall; the frame is 1.8 m tall.
 WIDTH, HEIGHT = 2560, 4096
 FRAME_HEIGHT_M = 1.8
-CENTRE_Z_M = 0.855
+CENTRE_Z_M = 0.848
 
 # Coverings that would hide the muscles, and parts too small to matter.
 SKIP = re.compile(
@@ -63,13 +65,152 @@ def figure_objects():
     return found
 
 
+# ---------- head, hands and feet ----------
+#
+# Without skin the head is a skull with face muscles, and hands and feet are
+# bones barely wider than the outline. Those parts come from the model's skin
+# instead. Its regions are separate pieces, so each part is welded together.
+
+SKIN_PARTS = {
+    "Skin head": r"^(Parietal|Frontal|Temporal|Infra-orbital|Occipital|Orbital|Mastoid|Nasal|Zygomatic|Parotideomasseteric|"
+    r"Buccal|Oral|Mental) region|^(Nasolabial|Mentolabial) sulcus|^(Philtrum|Tubercle of upper lip|Angle of mouth|Labial commissure)",
+    "Skin ear": r"concha|helix|tragus|tragic|auric|scaph|^Triangular fossa",
+    "Skin neck": r"^(Sternocleidomastoid region|Lateral region of neck|Submandibular triangle|Submental triangle|Carotid triangle|Muscular triangle)",
+    "Skin hand": r"region of wrist|^Radial foveola|^Palm\.|^Dorsum of hand|surfaces of digits of hand",
+    "Skin foot": r"region of ankle|retromalleolar region|malleolus\.|of foot\.|^Metatarsal region|^Heel region|^Hallucial eminence|^Sole",
+}
+# Skin under the thin ends of the limb muscles, so a limb does not shrink to its
+# tendons before the hand or foot begins. Part, pattern, height where it stops and
+# how deep its upper edge dives under the muscles, so no step shows there.
+UNDERLAY = {
+    "Skin forearm": (r"(region|border) of forearm|region of wrist", 0.96, 0.003),
+    "Skin leg": (r"region of leg", 0.20, 0.016),
+}
+PAIRED = {"Skin ear", "Skin hand", "Skin foot"}
+# Where skin takes over from the muscles, in metres above the floor.
+WRIST_Z, ANKLE_Z, JAW_Z, NECK_Z = 0.838, 0.105, 1.50, 1.40
+# The Achilles tendon runs on over the skin, down to the heel.
+ON_SKIN = re.compile(r"Calcaneal tendon|trapezius")
+# Seen straight from the front a foot is only a wedge. Tipping the toes down by
+# this angle shows its top. From the back the foot stays level: tipped, the heel
+# turns into a lump and hides the end of the Achilles tendon.
+FOOT_TILT = math.radians(15)
+ANKLE_AXIS = (0.05, 0.09)  # y and z of the joint the foot tips around
+# The head of the slim model without hair looks short on the trained body. It
+# grows from the jaw: to the sides and the depth by the first, upwards by the second.
+HEAD_SCALE = (1.04, 1.09)
+# The fingers point forward, so the straight camera sees them too short. Below
+# the knuckles they are stretched back to about their real length. Pinky and ring
+# finger curl the most, so they get more: distance from the midline, factor.
+KNUCKLE_Z = 0.785
+FINGER_STRETCH = [(0.232, 1.46), (0.256, 1.36), (0.28, 1.25)]
+# The Achilles tendon is lifted this far, so it lies on the skin down to the heel.
+ACHILLES_LIFT_M = 0.014
+
+
+def skin_part(name, sources, below=None, dive=0):
+    """One welded mesh in world space from several pieces of skin."""
+    bm = bmesh.new()
+    for o in sources:
+        piece = bmesh.new()
+        piece.from_mesh(o.data)
+        piece.transform(o.matrix_world)
+        me = bpy.data.meshes.new("piece")
+        piece.to_mesh(me)
+        piece.free()
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0006)
+    # Closes the eyes and other small openings, but not the neck, wrist or ankle.
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=26)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if below is not None:
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, below), plane_no=(0, 0, 1), clear_outer=True)
+        bm.normal_update()
+        bottom = min(v.co.z for v in bm.verts)
+        for v, n in [(v, v.normal.copy()) for v in bm.verts]:
+            v.co -= n * (0.001 + dive * (v.co.z - bottom) / (below - bottom))
+    if name == "Skin head":
+        # Closed all around, so it can be rebuilt with an even mesh (see reshape).
+        bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if name.startswith(("Skin head", "Skin ear")):
+        wide, tall = HEAD_SCALE
+        for v in bm.verts:
+            v.co = (v.co.x * wide, v.co.y * wide, JAW_Z + (v.co.z - JAW_Z) * tall)
+    if name.startswith("Skin hand"):
+        for v in bm.verts:
+            if v.co.z < KNUCKLE_Z:
+                v.co.z = KNUCKLE_Z - (KNUCKLE_Z - v.co.z) * np.interp(abs(v.co.x), *zip(*FINGER_STRETCH))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    return bpy.data.objects.new(name, me)
+
+
+def skin_objects():
+    regions = [
+        o
+        for o in bpy.data.collections["9: Regions of human body"].all_objects
+        if o.type == "MESH" and len(o.data.polygons) and not re.search(r"\.[jg]$|[Hh]air|lashes|Nail|onyx", o.name)
+    ]
+    parts = []
+    for name, pattern in SKIN_PARTS.items():
+        found = [o for o in regions if re.search(pattern, o.name, re.I if name == "Skin ear" else 0)]
+        for side in (".l", ".r") if name in PAIRED else ("",):
+            parts.append(("skin", skin_part(name + side, [o for o in found if o.name.endswith(side)])))
+    for name, (pattern, below, dive) in UNDERLAY.items():
+        for side in (".l", ".r"):
+            found = [o for o in regions if re.search(pattern, o.name) and o.name.endswith(side)]
+            parts.append(("skin", skin_part(name + side, found, below, dive)))
+    return parts
+
+
+def make_room_for_skin(objects):
+    """Drops what the skin replaces and ends the limb muscles at wrist and ankle."""
+    kept = []
+    for system, o in objects:
+        p = world_points(o)
+        low, high = p.min(axis=0), p.max(axis=0)
+        centre = (low + high) / 2
+        limb_end = WRIST_Z if is_arm(centre) else ANKLE_Z
+        if not ON_SKIN.search(o.name):
+            if centre[2] > JAW_Z or (centre[2] > NECK_Z and max(abs(low[0]), abs(high[0])) < 0.09):
+                continue
+            if high[2] < limb_end + 0.03:
+                continue
+            if low[2] < limb_end:
+                if o.data.users > 1:
+                    o.data = o.data.copy()
+                bm = bmesh.new()
+                bm.from_mesh(o.data)
+                cut = o.matrix_world.inverted() @ mathutils.Vector((0, 0, limb_end))
+                up = (o.matrix_world.to_3x3().transposed() @ mathutils.Vector((0, 0, 1))).normalized()
+                geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+                bmesh.ops.bisect_plane(bm, geom=geom, plane_co=cut, plane_no=up, clear_inner=True)
+                bm.to_mesh(o.data)
+                bm.free()
+                if not len(o.data.polygons):
+                    continue
+        kept.append((system, o))
+    return kept
+
+
+def tip_feet(objects, angle):
+    y, z = ANKLE_AXIS
+    there, back = mathutils.Matrix.Translation((0, y, z)), mathutils.Matrix.Translation((0, -y, -z))
+    for _, o in objects:
+        if o.name.startswith("Skin foot"):
+            o.matrix_world = there @ mathutils.Matrix.Rotation(angle, 4, "X") @ back
+
+
 # ---------- the abs ----------
 #
 # In the model the flat tendons of the side muscles run across the belly and
 # hide the abs. A trained body shows them, so the part of those sheets that
 # lies in front of the abs is removed.
 
-WRIST = re.compile(r"^(Lunate|Scaphoid|Triquetrum) bone")
 BELLY_COVER = re.compile(r"(External|Internal) abdominal oblique|Transversus abdominis")
 ABS = re.compile(r"Rectus abdominis")
 
@@ -147,8 +288,8 @@ ARM_DEPTH_PUMP = (0.60, 0.0)
 # Width of the body by height in metres (floor 0, top of head 1.71): 1 keeps it.
 WIDTH_BY_HEIGHT = [
     (0.00, 1.00), (0.10, 1.00), (0.34, 1.10), (0.48, 1.00), (0.72, 1.12), (0.88, 1.02),
-    (0.97, 0.97), (1.08, 0.88), (1.18, 1.02), (1.28, 1.20), (1.42, 1.24), (1.50, 1.12),
-    (1.56, 1.00), (1.80, 1.00),
+    (0.97, 0.97), (1.08, 0.88), (1.18, 1.02), (1.28, 1.20), (1.42, 1.24), (1.50, 1.20),
+    (1.56, 1.07), (1.62, 1.02), (1.80, 1.02),
 ]
 
 
@@ -207,6 +348,8 @@ def reshape(objects):
         if outwards:
             world += normal * outwards * PHYSIQUE
 
+        if "Calcaneal tendon" in o.name:
+            world[:, 1] += ACHILLES_LIFT_M
         if arm:
             world[:, 0] += np.sign(world[:, 0].mean()) * arm_shift
         else:
@@ -219,7 +362,18 @@ def reshape(objects):
             # The scans are bumpy, and pumping makes the bumps larger. Smoothing
             # gives the calm, simplified surfaces an icon needs.
             calm = o.modifiers.new("icon-smooth", "SMOOTH")
-            calm.factor, calm.iterations = 0.5, 12
+            calm.factor, calm.iterations = 0.5, 24
+        if system == "skin":
+            # Enough to wipe eyes, nose and mouth off the head: a face in the size
+            # of an icon is only specks.
+            if o.name == "Skin head":
+                # The scan has tiny triangles at the crown and large ones around them.
+                # Smoothed like that, the crown stays up as a spike.
+                even = o.modifiers.new("icon-even", "REMESH")
+                even.mode, even.voxel_size = "VOXEL", 0.004
+            calm = o.modifiers.new("icon-smooth", "SMOOTH")
+            calm.factor, calm.iterations = 0.5, 40 if o.name == "Skin head" else 2
+            o.modifiers.new("icon-round", "SUBSURF").render_levels = 2
     return arms
 
 
@@ -294,9 +448,9 @@ def main():
 
     objects = figure_objects()
     uncover_abs(objects)
+    objects = make_room_for_skin(objects) + skin_objects()
+    bpy.context.view_layer.update()
     arms = reshape(objects)
-    # Where the hand begins: the top of the wrist bones next to the forearm.
-    wrist_z = max(world_points(o)[:, 2].max() for _, o in objects if WRIST.search(o.name))
     table = []
     for index, (system, o) in enumerate(objects, start=1):
         figure.objects.link(o)
@@ -330,7 +484,10 @@ def main():
     # material. White marks them, so style.py can keep them out of a highlight.
     white = emission_material("icon-tendon", lambda nt: flat(nt, 1.0))
     black = emission_material("icon-belly", lambda nt: flat(nt, 0.0))
-    for _, o in objects:
+    for system, o in objects:
+        if system == "skin":
+            o.data.materials.append(black)
+            continue
         for slot in o.material_slots:
             # Left and right often share one mesh, so a slot can come by twice: white stays white.
             is_tendon = slot.material and (slot.material == white or slot.material.name in TENDON_MATERIALS)
@@ -344,6 +501,7 @@ def main():
     views = {"front": ((0, -10, CENTRE_Z_M), (half_pi, 0, 0)), "back": ((0, 10, CENTRE_Z_M), (half_pi, 0, 2 * half_pi))}
     for view, (location, rotation) in views.items():
         cam.location, cam.rotation_euler = location, rotation
+        tip_feet(objects, FOOT_TILT if view == "front" else 0)
         layer.material_override = data_mat
         data = render_floats(scene, os.path.join(CACHE, f"{view}-data.exr"))
         layer.material_override = normal_mat
@@ -363,7 +521,7 @@ def main():
         print(f"ICONS {view}: {int((data[..., 3] > 0.5).sum())} px covered, {100 * whole.mean():.3f}% clean indices")
 
     with open(os.path.join(CACHE, "objects.json"), "w", encoding="utf-8") as f:
-        json.dump({"width": WIDTH, "height": HEIGHT, "frameHeightM": FRAME_HEIGHT_M, "wristZM": wrist_z, "objects": table}, f)
+        json.dump({"width": WIDTH, "height": HEIGHT, "frameHeightM": FRAME_HEIGHT_M, "centreZM": CENTRE_Z_M, "wristZM": WRIST_Z, "objects": table}, f)
     print(f"ICONS done: {len(table)} objects")
 
 

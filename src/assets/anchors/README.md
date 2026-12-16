@@ -10,6 +10,7 @@ Credit:
 - "BodyParts3D", The Database Center for Life Science, CC BY 4.0
 
 Changes to the model: muscles enlarged and smoothed, body proportions changed
-to a bodybuilder build, drawn as flat two-tone pictures with outlines.
+to a bodybuilder build, head, hands and feet taken from the skin and simplified,
+drawn as flat two-tone pictures with outlines.
 
 Do not edit the files by hand. Run `tools/icons/style.py app` to write them again.

@@ -4,7 +4,7 @@ The muscle pictures in the rank emblems are rendered from the Z-Anatomy model.
 The work has two steps, so a change of style needs no new render.
 
 1. `render.py` runs in Blender. It reshapes the model into a bodybuilder build
-   and captures, per pixel, which muscle is there and how its surface faces.
+   with head, hands and feet from its skin, and captures, per pixel, which muscle is there and how its surface faces.
 2. `style.py` draws the pictures from that capture with numpy: tones, lines,
    highlights and crops.
 
@@ -36,7 +36,8 @@ node tools/icons/feedback-page.mjs
 ```
 
 `PHYSIQUE` in `render.py` sets how strong the build is. `STYLES` in `style.py`
-holds the style variants; the app uses variant G.
+holds the style variants; the app uses variant H. `ATTACHMENTS` there sets, per
+muscle, where and how far a highlight turns pale towards its attachment.
 
 ## Licence of the pictures
 

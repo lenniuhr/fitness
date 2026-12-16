@@ -49,7 +49,7 @@ describe('exercise figure', () => {
     const alone = figureFor('hamstrings', []).crop[2];
     const withFar = figureFor('hamstrings', ['glutes', 'upperBack', 'forearms']).crop[2];
     expect(withFar).toBeGreaterThanOrEqual(alone);
-    expect(withFar).toBeLessThanOrEqual(alone * 1.5);
+    expect(withFar).toBeLessThanOrEqual(Math.ceil(alone * 1.5)); // crops are whole pixels
     expect(withFar).toBeLessThan(FIGURE_HEIGHT);
   });
 });

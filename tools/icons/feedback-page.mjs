@@ -12,15 +12,24 @@ import { fileURLToPath } from 'node:url';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), 'out');
 
-const ROUND = 8;
-const VARIANTS = [
-  ['G', 'Two tones, tendons grey or pink', 'New. Like E, but the tendons of a highlighted muscle are pale pink instead of grey, so the whole muscle reads as selected.'],
-  ['F', 'Three tones, small highlights', 'Like C, but the lightest tone covers much less: only the spots that face the light most directly.'],
-  ['E', 'Two tones, soft tendons', 'Like D, but the muscle colour fades smoothly into the tendon grey, for highlighted and for dark muscles.'],
-  ['A', 'Flat', 'One tone. Lines only between muscle groups.'],
-  ['B', 'Two tones', 'Light from the upper left, two tones. Lines only between muscle groups.'],
-  ['C', 'Three tones, every muscle', 'Three tones and a thin line around every single muscle.'],
-  ['D', 'Two tones, tendons', 'Like B, with tendons in light grey. A highlight colours only the muscle belly.'],
+const ROUND = 13;
+const VARIANTS = [['H', 'The whole figure', 'Emblems and exercise icons with the new attachments.']];
+// Every muscle of the app, with the place where its attachment shows.
+const MUSCLES = [
+  ['chest', 'Chest', 'At the breastbone'],
+  ['shoulders', 'Front shoulder', 'At the upper arm'],
+  ['sideDelts', 'Side shoulder', 'At the upper arm'],
+  ['biceps', 'Biceps', 'At the shoulder and the elbow'],
+  ['triceps', 'Triceps', 'At the shoulder and the elbow'],
+  ['forearms', 'Forearms', 'Towards the wrist'],
+  ['abs', 'Abs', 'Between the blocks and at the bottom'],
+  ['quads', 'Quads', 'At the hip and above the knee'],
+  ['hamstrings', 'Hamstrings', 'Under the glutes and at the knee'],
+  ['glutes', 'Glutes', 'At the sacrum'],
+  ['calves', 'Calves', 'At the knee and the Achilles tendon'],
+  ['lats', 'Lats', 'Along the lower back and at the armpit'],
+  ['upperBack', 'Upper back', 'Along the spine'],
+  ['lowerBack', 'Lower back', 'At the top and at the sacrum'],
 ];
 const ANCHORS = [
   ['chest', 'Chest'],
@@ -60,9 +69,16 @@ const emblem = (src, size) => {
 </svg>`;
 };
 
-const section = ([key, name, about]) => `
+const LARGE = ['front', 'front-lit', 'back', 'back-lit'];
+const compare = ([key, name, , label = key]) => `
+<section class="large" id="large-${key}">
+  <header><span class="key">${label}</span><h2>${name}</h2></header>
+  <div class="four">${LARGE.map((n) => `<img src="${img(key, `large-${n}`)}" alt="${name}, ${n.replace('-lit', ' with muscles highlighted')}" width="390" height="810">`).join('')}</div>
+</section>`;
+
+const section = ([key, name, about, label = key]) => `
 <section id="variant-${key.toLowerCase()}">
-  <header><span class="key">${key}</span><h2>${name}</h2><p>${about}</p></header>
+  <header><span class="key">${label}</span><h2>${name}</h2><p>${about}</p></header>
   <div class="bodies">
     <figure><img src="${img(key, 'body-front')}" alt="Variant ${key}, whole figure from the front" width="150" height="300"><figcaption>Front</figcaption></figure>
     <figure><img src="${img(key, 'body-back')}" alt="Variant ${key}, whole figure from the back" width="150" height="300"><figcaption>Back</figcaption></figure>
@@ -80,7 +96,7 @@ const section = ([key, name, about]) => `
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Muscle icon styles</title>
-<meta name="claude:search" content="Style variants for the muscle icons of a gym tracker, drawn from a 3D anatomy model. Each variant shows the whole figure from front and back, the eight anchor emblems at two sizes and three exercise icons, on a dark background with a pink highlight. Compare the variants and comment on the one to continue with.">
+<meta name="claude:search" content="The figure for the muscle icons of a gym tracker, drawn from a 3D anatomy model. Every muscle is shown highlighted with its attachment in a paler pink, then the whole figure large from front and back, as eight anchor emblems at two sizes and as three exercise icons. Comment on the muscles whose pale part should change.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
 <style>
@@ -98,6 +114,10 @@ h1{font-size:40px}h2{font-size:28px}
 h3{font:500 14px/1.3 var(--body);color:var(--muted);margin:0 0 10px}
 p{margin:6px 0 0;color:var(--muted);max-width:64ch}
 .ask{margin:18px 0 0;padding:0 0 0 20px;max-width:64ch}
+.muscles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:24px 16px;margin-top:30px}
+.muscles img{width:100%;background:var(--surface);border-radius:12px;margin-bottom:8px}
+.muscles b{display:block;color:var(--ink);font-weight:600;font-size:17px}
+.sub{margin-top:48px}
 .ask li{margin:4px 0}
 section{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 48px;padding:30px 0;border-top:1px solid var(--line);margin-top:30px}
 section header{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:baseline}
@@ -112,18 +132,28 @@ figure img,figure svg{display:block;margin:0 auto 4px;max-width:100%;height:auto
 .row figure{width:128px}
 .row figure:has(svg[width="64"]),.row figure:has(.ex){width:84px}
 .ex{background:var(--surface);border-radius:10px}
+.large{display:block;padding-bottom:10px}
+.large header{margin-bottom:14px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.four img{display:block;width:100%;height:auto}
 .credit{margin-top:36px;font-size:14px}
 .credit a{color:inherit}
-@media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}.bodies{justify-content:center}}
+@media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}.bodies{justify-content:center}.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body><main>
 <h1>Muscle icon styles, round ${ROUND}</h1>
-<p>New in this round: the quads no longer leave a loose pink spot below the kneecap. G on top is the chosen style; the others stay for comparison.</p>
+<p>New in this round: the lats are less pale, and the pale strips that ran up into the quads and other muscles are gone. Nothing is in the app yet.</p>
 <ol class="ask">
-  <li>Which variant should I continue with: A to G?</li>
-  <li>Lines: only between muscle groups, or around every muscle as in C?</li>
-  <li>Is the fade in E the right width, or should it be shorter or longer?</li>
-  <li>Are the crops right, or should an emblem show more or less of the body?</li>
+  <li>Are all muscles right now?</li>
+  <li>Feet from the back: level or tipped? Both are below the muscles.</li>
 </ol>
+<div class="muscles">${MUSCLES.map(([id, label, where]) => `<figure><img src="${img('H', `muscle-${id}`)}" alt="${label} highlighted" width="320" height="320"><figcaption><b>${label}</b>${where}</figcaption></figure>`).join('')}</div>
+<h2 class="sub">Feet from the back</h2>
+<div class="muscles">
+  <figure><img src="${img('feet', 'level')}" alt="Level feet from the back" width="400" height="400"><figcaption><b>Level, recommended</b>The heel and the whole Achilles tendon are visible</figcaption></figure>
+  <figure><img src="${img('feet', 'tipped')}" alt="Tipped feet from the back" width="400" height="400"><figcaption><b>Tipped, as from the front</b>Same leg length as in front, but no clear heel</figcaption></figure>
+</div>
+${VARIANTS.map(compare).join('\n')}
+<h2 class="sub">As icons</h2>
 ${VARIANTS.map(section).join('\n')}
 <p class="credit">Figure drawn from the <a href="https://www.z-anatomy.com/">Z-Anatomy</a> model, CC BY-SA 4.0, which builds on BodyParts3D, © The Database Center for Life Science, CC BY 4.0. These pictures are shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
 </main></body></html>
