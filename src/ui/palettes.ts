@@ -25,8 +25,8 @@ interface Palette {
 }
 
 export const PALETTES: Record<PaletteId, Palette> = {
-  green: { name: 'Green', accent: '#34d17b', ink: '#04170c', buff: '#c9f7dd', danger: '#ff5a5f', bg: '#0a0d0c', surface: '#121614', surface2: '#1a201d', line: '#252c28', muted: '#8f9a94', ctl: '#68736d' },
   blue: { name: 'Blue', accent: '#4c9dff', ink: '#041022', buff: '#cfe4ff', danger: '#ff5a5f', bg: '#0a0c11', surface: '#11151c', surface2: '#191e28', line: '#232a36', muted: '#8b95a6', ctl: '#667083' },
+  green: { name: 'Green', accent: '#34d17b', ink: '#04170c', buff: '#c9f7dd', danger: '#ff5a5f', bg: '#0a0d0c', surface: '#121614', surface2: '#1a201d', line: '#252c28', muted: '#8f9a94', ctl: '#68736d' },
   volt: { name: 'Volt', accent: '#cdf23a', ink: '#171c02', buff: '#f1fcc8', danger: '#ff5a5f', bg: '#0c0c0b', surface: '#141413', surface2: '#1d1d1b', line: '#292926', muted: '#97978f', ctl: '#6f6f68' },
   // A red further from orange than the one of the others.
   orange: { name: 'Orange', accent: '#ff8a2b', ink: '#1f0d00', buff: '#ffe0c4', danger: '#ff4f6a', bg: '#0e0c0b', surface: '#171412', surface2: '#211c19', line: '#2e2723', muted: '#9c928b', ctl: '#756b64' },

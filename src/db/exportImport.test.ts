@@ -54,10 +54,10 @@ describe('reading a backup', () => {
     for (const workoutsPerWeek of [undefined, 0, 8, 2.5, '4']) expect(goal({ defaultRestSec: 90, workoutsPerWeek })).toMatchObject({ defaultRestSec: 90, workoutsPerWeek: 3 });
   });
 
-  it('keeps the colour, and takes green for older files or a colour this version does not know', () => {
+  it('keeps the colour, and takes blue for older files or a colour this version does not know', () => {
     const palette = (value?: string) => parseImport(JSON.stringify({ ...good(), settings: { palette: value } })).settings.palette;
     expect(palette('violet')).toBe('violet');
-    expect(palette()).toBe('green');
-    expect(palette('beige')).toBe('green');
+    expect(palette()).toBe('blue');
+    expect(palette('beige')).toBe('blue');
   });
 });

@@ -146,7 +146,7 @@ export interface BodyweightEntry {
 }
 
 /** The colours to choose from; src/ui/palettes.ts says what each one looks like. */
-export const PALETTE_IDS = ['green', 'blue', 'volt', 'orange', 'violet', 'white', 'magenta'] as const;
+export const PALETTE_IDS = ['blue', 'green', 'volt', 'orange', 'violet', 'white', 'magenta'] as const;
 export type PaletteId = (typeof PALETTE_IDS)[number];
 
 export interface Settings {
@@ -161,5 +161,5 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   defaultRestSec: 120,
   workoutsPerWeek: 3,
-  palette: 'green',
+  palette: 'blue',
 };

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- App icon: the über ring as the glyph, almost closed, in the accent colour
+  <!-- App icon: the über ring as the glyph, almost closed, in the app's default blue
        on a dark square. Original design; the ring sits inside the central 70%
        so iOS rounding and Android maskable crops never cut it. -->
   <defs>
@@ -11,11 +11,11 @@
       </feMerge>
     </filter>
   </defs>
-  <rect width="512" height="512" fill="#0b0b0f" />
-  <circle cx="256" cy="256" r="148" fill="none" stroke="#1d1d25" stroke-width="54" />
-  <circle cx="256" cy="256" r="148" fill="none" stroke="#ff2e88" stroke-width="54" stroke-linecap="round"
+  <rect width="512" height="512" fill="#0a0c11" />
+  <circle cx="256" cy="256" r="148" fill="none" stroke="#191e28" stroke-width="54" />
+  <circle cx="256" cy="256" r="148" fill="none" stroke="#4c9dff" stroke-width="54" stroke-linecap="round"
     stroke-dasharray="700 1000" transform="rotate(-90 256 256)" filter="url(#glow)" />
   <!-- The brighter tip stands for the ring's consistency bonus segment. -->
-  <circle cx="256" cy="256" r="148" fill="none" stroke="#ff8fc2" stroke-width="54" stroke-linecap="round"
+  <circle cx="256" cy="256" r="148" fill="none" stroke="#a9d0ff" stroke-width="54" stroke-linecap="round"
     stroke-dasharray="60 2000" stroke-dashoffset="-700" transform="rotate(-90 256 256)" />
 </svg>
