@@ -6,7 +6,14 @@ import { fmtKg } from '../core/format';
 import { IconBack } from './icons';
 import { pop } from '../state/nav';
 
-export function Header(props: { title?: ComponentChildren; back?: boolean | (() => void); left?: ComponentChildren; right?: ComponentChildren }) {
+interface HeaderProps {
+  title?: ComponentChildren;
+  back?: boolean | (() => void);
+  left?: ComponentChildren;
+  right?: ComponentChildren;
+}
+
+export function Header(props: HeaderProps) {
   const onBack = typeof props.back === 'function' ? props.back : pop;
   return (
     <header class="header">
@@ -22,6 +29,22 @@ export function Header(props: { title?: ComponentChildren; back?: boolean | (() 
       <div class="title">{props.title}</div>
       <div class="side right">{props.right}</div>
     </header>
+  );
+}
+
+/**
+ * A header with the content below it. Only the content scrolls, so the scroll
+ * bar sits beside it and shows up only when something is out of view.
+ */
+export function Screen(props: HeaderProps & { children: ComponentChildren }) {
+  const { children, ...header } = props;
+  return (
+    <div class="screen">
+      <Header {...header} />
+      <div class="scroll-area">
+        <div class="column">{children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -168,7 +191,7 @@ export function Sheet(props: { title?: string; onClose: () => void; children: Co
       <div class="sheet" onClick={(e) => e.stopPropagation()} role="dialog">
         <div class="grab" />
         {props.title && <div class="sheet-title">{props.title}</div>}
-        {props.children}
+        <div class="scroll-area">{props.children}</div>
       </div>
     </div>
   );

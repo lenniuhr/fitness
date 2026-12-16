@@ -2,8 +2,8 @@
 // and the running workout as a full-screen layer on top.
 
 import { useEffect } from 'preact/hooks';
-import { MAIN_PROFILE, activeWorkout, debugEnabled, errorMessage, initialProfile, loadProfile, profileId, ready, reportError } from './state/store';
-import { selectTab, stacks, tab, workoutOpen, type View } from './state/nav';
+import { MAIN_PROFILE, debugEnabled, errorMessage, initialProfile, loadProfile, profileId, ready, reportError } from './state/store';
+import { selectTab, stacks, tab, type View } from './state/nav';
 import { startWakeLockManager } from './state/wakeLock';
 import { IconHistory, IconPlan, IconTrain } from './ui/icons';
 import { TrainScreen } from './ui/screens/TrainScreen';
@@ -65,12 +65,11 @@ export function App() {
 
   const stack = stacks.value[tab.value];
   const top = stack[stack.length - 1];
-  const hasBar = !!activeWorkout.value && !workoutOpen.value;
 
   return (
     <>
       {profileId.value !== MAIN_PROFILE && <div class="profile-banner">TEST PROFILE · {profileId.value.toUpperCase()}</div>}
-      <div class={`app ${hasBar ? 'has-bar' : ''}`}>{top ? renderView(top) : <TabRoot />}</div>
+      <div class="app">{top ? renderView(top) : <TabRoot />}</div>
       <WorkoutBar />
       <nav class="tabbar">
         <div class="tabbar-inner">

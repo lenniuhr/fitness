@@ -5,12 +5,13 @@ import { entryStart } from '../../core/fatigue';
 import { fmtDate, fmtKg, fmtSet } from '../../core/format';
 import { ANCHOR_LABELS, bodyweightAt, epley } from '../../core/levels';
 import { workingSets } from '../../core/suggest';
-import { BUCKET_LABELS, LOAD_TYPE_LABELS, MUSCLE_LABELS } from '../../core/types';
+import { LOAD_TYPE_LABELS, MUSCLE_LABELS } from '../../core/types';
 import { push } from '../../state/nav';
 import { bodyweight, exercisesById, inspectMode, workouts } from '../../state/store';
+import { Battery } from '../Battery';
 import { BodyIcon } from '../BodyIcon';
 import { LineChart, type ChartPoint } from '../Chart';
-import { Header } from '../components';
+import { Header, Screen } from '../components';
 import { IconEdit } from '../icons';
 
 export function ExerciseDetail(props: { id: string }) {
@@ -34,16 +35,15 @@ export function ExerciseDetail(props: { id: string }) {
   });
 
   return (
-    <div>
-      <Header
-        back
-        title={ex.name}
-        right={
-          <button class="icon-btn" onClick={() => push({ kind: 'exerciseEditor', id: ex.id })} aria-label="Edit exercise">
-            <IconEdit size={20} />
-          </button>
-        }
-      />
+    <Screen
+      back
+      title={ex.name}
+      right={
+        <button class="icon-btn" onClick={() => push({ kind: 'exerciseEditor', id: ex.id })} aria-label="Edit exercise">
+          <IconEdit size={20} />
+        </button>
+      }
+    >
       <div style={{ display: 'flex', gap: 16, alignItems: 'center', padding: '8px 16px' }}>
         <BodyIcon primary={ex.primary} secondary={ex.secondary} size={120} full />
         <div class="stack" style={{ gap: 6 }}>
@@ -87,7 +87,7 @@ export function ExerciseDetail(props: { id: string }) {
                 <span class="name" style={{ fontWeight: 500 }}>
                   {fmtDate(at)}
                 </span>
-                <span class={`badge ${e.fatigueBucket && e.fatigueBucket !== 'fresh' ? 'warn' : ''}`}>{BUCKET_LABELS[e.fatigueBucket ?? 'fresh']}</span>
+                <Battery bucket={e.fatigueBucket ?? 'fresh'} />
               </div>
               <div class="num" style={{ marginTop: 2 }}>
                 {e.sets
@@ -106,6 +106,6 @@ export function ExerciseDetail(props: { id: string }) {
         ))}
         {sessions.length === 0 && <div class="empty small">Not done yet.</div>}
       </div>
-    </div>
+    </Screen>
   );
 }

@@ -8,15 +8,14 @@ import { ANCHOR_LABELS, STANDARDS, nextRank, rankName } from '../../core/levels'
 import { anchorStatuses, exercisesById, inspectMode, uber } from '../../state/store';
 import { push } from '../../state/nav';
 import { AnchorEmblem } from '../BodyIcon';
-import { Header } from '../components';
+import { Screen } from '../components';
 import { LevelWheel } from '../LevelWheel';
 
 export function AnchorsScreen() {
   const statuses = anchorStatuses.value;
   const anyBw = statuses[0]?.bodyweightKnown;
   return (
-    <div>
-      <Header back title="Strength levels" />
+    <Screen back title="Strength levels">
       <LevelWheel level={uber.value} anchors={statuses} />
       {!anyBw && (
         <div class="hint quiet">No bodyweight logged yet, so the standards assume {statuses[0]?.bodyweight ?? 80} kg. Add it in Settings.</div>
@@ -86,6 +85,6 @@ export function AnchorsScreen() {
         Levels use the best set of each anchor's last 8 weeks of training against Strength Level's standards for men at your bodyweight.
         Warmups and sets above 12 reps do not count.
       </div>
-    </div>
+    </Screen>
   );
 }

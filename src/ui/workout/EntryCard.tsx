@@ -13,9 +13,10 @@ import { entryStart, preFatigue } from '../../core/fatigue';
 import { fmtKg, fmtSet, fmtShortDate } from '../../core/format';
 import { bodyweightAt, DEFAULT_BODYWEIGHT, epley } from '../../core/levels';
 import { basisOf, bestPerSet, compareSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf, type PrefillRow } from '../../core/suggest';
-import { BUCKET_LABELS, MUSCLE_LABELS, type Entry, type Exercise, type Workout } from '../../core/types';
+import { MUSCLE_LABELS, type Entry, type Exercise, type Workout } from '../../core/types';
 import { bodyweight, exercisesById, inspectMode, workouts } from '../../state/store';
 import { deleteSet, logSet, pickExercise, removeEntry, updateSet, type SetInput } from '../../state/workout';
+import { Battery } from '../Battery';
 import { BodyIcon } from '../BodyIcon';
 import { NumberField } from '../components';
 import { ExercisePicker } from '../ExercisePicker';
@@ -49,13 +50,11 @@ export function EntryCard(props: { entry: Entry; workout: Workout }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             {ex ? <div class="name">{ex.name}</div> : <div class="name pick">Pick an exercise</div>}
             {ex && (
-              <div class="small muted">
-                {MUSCLE_LABELS[ex.primary]}
-                {/* Named only when it matters: it explains why "Previous" is below the all-time best of a fresh day. */}
-                {fatigue && fatigue.bucket !== 'fresh' && ` · ${BUCKET_LABELS[fatigue.bucket]}`}
-              </div>
+              <div class="small muted">{MUSCLE_LABELS[ex.primary]}</div>
             )}
           </div>
+          {/* Explains why "Previous" can be below the best of a day with a full battery. */}
+          {fatigue && <Battery bucket={fatigue.bucket} />}
         </div>
       </SwipeRow>
       {showChips && (

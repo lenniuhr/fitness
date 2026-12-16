@@ -5,15 +5,14 @@ import { fmtClock, fmtDate } from '../../core/format';
 import { workingSets } from '../../core/suggest';
 import { push } from '../../state/nav';
 import { finishedWorkouts } from '../../state/store';
-import { Header } from '../components';
+import { Screen } from '../components';
 import { IconChevron } from '../icons';
 
 export function HistoryScreen() {
   return (
-    <div>
-      <Header title="History" />
+    <Screen title="History">
       <WorkoutList />
-    </div>
+    </Screen>
   );
 }
 

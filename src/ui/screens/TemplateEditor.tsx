@@ -7,7 +7,7 @@ import { fmtClock } from '../../core/format';
 import type { Slot, Template } from '../../core/types';
 import { pop } from '../../state/nav';
 import { deleteTemplate, exercisesById, saveTemplate, settings, sortedTemplates, templates } from '../../state/store';
-import { ConfirmButton, Header, Stepper } from '../components';
+import { ConfirmButton, Header, Screen, Stepper } from '../components';
 import { DragList } from '../DragList';
 import { ExercisePicker } from '../ExercisePicker';
 import { IconClose, IconGrip, IconPlus, IconUp } from '../icons';
@@ -38,8 +38,7 @@ export function TemplateEditor(props: { id: string }) {
 
   const pickingSlot = t.slots.find((s) => s.id === pickingFor);
   return (
-    <div>
-      <Header back title={t.name} />
+    <Screen back title={t.name}>
       <div class="field">
         <label>Name</label>
         <input class="text-input" value={t.name} onChange={(e) => save({ ...t, name: (e.target as HTMLInputElement).value.trim() || t.name })} />
@@ -136,6 +135,6 @@ export function TemplateEditor(props: { id: string }) {
           }}
         />
       )}
-    </div>
+    </Screen>
   );
 }

@@ -23,9 +23,14 @@ export const workoutOpen = signal(false);
 /** Inside the workout layer: the summary shown after "Finish". */
 export const summaryWorkoutId = signal<string | null>(null);
 
+/** The tabs' scroll area; a screen of the same kind keeps it, so it is sent back up by hand. */
+function scrollToTop() {
+  document.querySelector('.app .scroll-area')?.scrollTo(0, 0);
+}
+
 export function push(view: View) {
   stacks.value = { ...stacks.value, [tab.value]: [...stacks.value[tab.value], view] };
-  window.scrollTo(0, 0);
+  scrollToTop();
 }
 
 export function pop() {
@@ -37,7 +42,7 @@ export function pop() {
 export function selectTab(t: Tab) {
   if (tab.value === t) stacks.value = { ...stacks.value, [t]: [] };
   tab.value = t;
-  window.scrollTo(0, 0);
+  scrollToTop();
 }
 
 export function openWorkout() {

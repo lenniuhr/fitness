@@ -9,7 +9,7 @@ import { MUSCLES, MUSCLE_LABELS } from '../../core/types';
 import { push } from '../../state/nav';
 import { exercises, saveTemplate, sortedTemplates } from '../../state/store';
 import { BodyIcon } from '../BodyIcon';
-import { Header, Segmented } from '../components';
+import { Screen, Segmented } from '../components';
 import { IconChevron, IconPlus } from '../icons';
 
 type Mode = 'workouts' | 'exercises';
@@ -22,8 +22,7 @@ export function PlanScreen() {
     setMode(m);
   };
   return (
-    <div>
-      <Header title="Plan" />
+    <Screen title="Plan">
       <Segmented
         value={mode}
         onChange={change}
@@ -33,7 +32,7 @@ export function PlanScreen() {
         ]}
       />
       {mode === 'workouts' ? <TemplateList /> : <Library />}
-    </div>
+    </Screen>
   );
 }
 

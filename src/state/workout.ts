@@ -84,8 +84,8 @@ export interface SetInput {
 
 /**
  * Logs one set. The first set of an entry fixes its pre-fatigue score from
- * everything logged before it in this workout; the score is stored raw so the
- * buckets can be re-cut later. Every logged set starts the rest timer.
+ * the exercises done before it in this workout. Every logged set starts the rest
+ * timer.
  * Returns the id of the new set, so the row that was ticked can point at it.
  */
 export function logSet(entryId: string, input: SetInput): string | undefined {

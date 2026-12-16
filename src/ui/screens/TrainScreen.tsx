@@ -8,7 +8,7 @@ import type { Template } from '../../core/types';
 import { openWorkout, push } from '../../state/nav';
 import { activeWorkout, finishedWorkouts, nowMin, sortedTemplates, uber, workouts } from '../../state/store';
 import { startWorkout } from '../../state/workout';
-import { Header } from '../components';
+import { Screen } from '../components';
 import { IconChevron, IconGear, IconPlus } from '../icons';
 import { Ring } from '../Ring';
 
@@ -25,16 +25,15 @@ export function TrainScreen() {
   };
 
   return (
-    <div>
-      <Header
-        title=""
-        left={<span style={{ paddingLeft: 8, fontWeight: 700, fontSize: 17 }}>Fitness</span>}
-        right={
-          <button class="icon-btn" onClick={() => push({ kind: 'settings' })} aria-label="Settings">
-            <IconGear />
-          </button>
-        }
-      />
+    <Screen
+      title=""
+      left={<span style={{ paddingLeft: 8, fontWeight: 700, fontSize: 17 }}>Fitness</span>}
+      right={
+        <button class="icon-btn" onClick={() => push({ kind: 'settings' })} aria-label="Settings">
+          <IconGear />
+        </button>
+      }
+    >
       <div class="ring-wrap">
         <button onClick={() => push({ kind: 'anchors' })} aria-label="Strength levels">
           <Ring level={uber.value} />
@@ -80,6 +79,6 @@ export function TrainScreen() {
           </button>
         )}
       </div>
-    </div>
+    </Screen>
   );
 }

@@ -44,8 +44,13 @@ body {
   overscroll-behavior-y: none;
 }
 
-body {
-  min-height: 100dvh;
+/* The page itself never scrolls: the app fills the screen from top to bottom,
+   and only a .scroll-area between header and bottom bars moves. */
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 button,
@@ -95,29 +100,38 @@ button:disabled {
 
 /* ---------- layout ---------- */
 
-.app {
+.app,
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.column {
   max-width: 480px;
   margin: 0 auto;
-  min-height: 100dvh;
-  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
-}
-
-.app.has-bar {
-  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 76px);
+  padding-bottom: 16px;
 }
 
 .header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
   min-height: calc(52px + var(--safe-top));
   padding: var(--safe-top) 8px 0;
-  background: rgba(11, 11, 15, 0.86);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 
 .header .title {
@@ -336,17 +350,10 @@ button.list-row:active {
 /* ---------- tab bar and the shrunken workout bar ---------- */
 
 .tabbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
+  flex: none;
   display: flex;
   justify-content: center;
   padding-bottom: var(--safe-bottom);
-  background: rgba(11, 11, 15, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
 }
 .tabbar-inner {
@@ -371,11 +378,8 @@ button.list-row:active {
 }
 
 .workout-bar {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 8px);
-  z-index: 21;
+  flex: none;
+  margin: 8px auto;
   width: calc(100% - 16px);
   max-width: 464px;
   display: flex;
@@ -435,15 +439,9 @@ button.list-row:active {
   position: fixed;
   inset: 0;
   z-index: 40;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
-  -webkit-overflow-scrolling: touch;
-}
-.overlay-inner {
-  max-width: 480px;
-  margin: 0 auto;
-  min-height: 100%;
-  padding-bottom: calc(110px + var(--safe-bottom));
 }
 
 .slot-card {
@@ -501,17 +499,12 @@ button.list-row:active {
 /* ---------- rest timer bar ---------- */
 
 .rest-bar {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 0;
-  z-index: 45;
+  flex: none;
+  margin: 0 auto;
   width: 100%;
   max-width: 480px;
   padding: 10px 16px calc(10px + var(--safe-bottom));
-  background: rgba(19, 19, 24, 0.96);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--surface);
   border-top: 1px solid var(--line);
 }
 .rest-bar .track {
@@ -544,14 +537,12 @@ button.list-row:active {
    inside a card separate its set rows. */
 .entry-card {
   border-bottom: 8px solid var(--surface);
-  /* scrollIntoView stops below the sticky header instead of under it. */
-  scroll-margin-top: calc(56px + var(--safe-top));
 }
 .entry-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 8px 8px 16px;
+  padding: 14px 16px 8px 16px;
 }
 .entry-head .name {
   font-size: 17px;
@@ -850,7 +841,9 @@ button.list-row:active {
   width: 100%;
   max-width: 480px;
   max-height: 88dvh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border-radius: 20px 20px 0 0;
   background: var(--surface);
   padding-bottom: calc(16px + var(--safe-bottom));
@@ -991,6 +984,19 @@ button.list-row:active {
   color: var(--muted);
 }
 
+/* Grey while nothing is used, then the same yellow and red as the other warnings. */
+.battery {
+  flex: none;
+  display: block;
+  color: var(--muted);
+}
+.battery.pre {
+  color: #ffc400;
+}
+.battery.fatigued {
+  color: var(--danger);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -1028,9 +1034,7 @@ button.list-row:active {
 }
 
 .profile-banner {
-  position: sticky;
-  top: 0;
-  z-index: 30;
+  flex: none;
   padding: calc(4px + var(--safe-top)) 12px 4px;
   background: #3b2a00;
   color: #ffd76a;

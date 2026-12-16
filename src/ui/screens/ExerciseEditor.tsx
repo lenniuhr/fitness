@@ -10,7 +10,7 @@ import { LOAD_TYPES, LOAD_TYPE_LABELS, MUSCLES, MUSCLE_LABELS, type LoadType, ty
 import { pop } from '../../state/nav';
 import { deleteExercise, exerciseInUse, exercisesById, saveExercise } from '../../state/store';
 import { BodyIcon } from '../BodyIcon';
-import { ConfirmButton, Header } from '../components';
+import { ConfirmButton, Screen } from '../components';
 
 export function ExerciseEditor(props: { id?: string }) {
   const existing = props.id ? exercisesById.value.get(props.id) : undefined;
@@ -32,16 +32,15 @@ export function ExerciseEditor(props: { id?: string }) {
   const inUse = existing ? exerciseInUse(existing.id) : false;
 
   return (
-    <div>
-      <Header
-        back
-        title={existing ? 'Edit exercise' : 'New exercise'}
-        right={
-          <button class="text-btn" disabled={!valid} onClick={save}>
-            Save
-          </button>
-        }
-      />
+    <Screen
+      back
+      title={existing ? 'Edit exercise' : 'New exercise'}
+      right={
+        <button class="text-btn" disabled={!valid} onClick={save}>
+          Save
+        </button>
+      }
+    >
       <div style={{ display: 'flex', justifyContent: 'center', padding: 8 }}>
         <BodyIcon primary={primary} secondary={secondary} size={96} />
       </div>
@@ -106,6 +105,6 @@ export function ExerciseEditor(props: { id?: string }) {
           )}
         </div>
       )}
-    </div>
+    </Screen>
   );
 }

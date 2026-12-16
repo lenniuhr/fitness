@@ -1,21 +1,23 @@
-// Fatigue model (spec "Fatigue model").
+// Fatigue model: how many exercises for the same muscles came before this one.
 // Each exercise has a muscle vector: 1.0 for the primary, 0.5 per secondary.
-// Every working set logged in the session adds its exercise's vector to the
-// session's fatigue vector. Before an exercise, its pre-fatigue score is the
-// dot product of its own vector with that fatigue vector, so curls after rows
-// and bench after pushdowns both register.
+// The dot product of two vectors says how much they overlap, so curls after
+// rows and bench after pushdowns both register. Every earlier exercise of the
+// workout adds its overlap, at most 1.
+// WHY exercises and not sets: the user is stronger in the first exercise for a
+// muscle, and whether two or three sets came before makes no difference. Scored
+// by sets, one more set would compare a lift with another group of sessions.
 
 import type { Bucket, Entry, Exercise, MuscleId, Workout } from './types';
 
 export type Vector = Partial<Record<MuscleId, number>>;
 
 /**
- * Bucket thresholds in set-equivalents. Starting guesses from the spec; the raw
- * score is stored with every entry so these can be re-cut later.
+ * Bucket thresholds in exercises for the same muscles. Half an exercise is one
+ * that trained the muscle as a helper only; less than that is not felt.
  */
 export const FATIGUE_THRESHOLDS = {
-  /** A score at or above this is "fatigued"; anything above zero below it is "pre-fatigued". */
-  fatigued: 3,
+  pre: 0.5,
+  fatigued: 2,
 };
 
 // Scores are sums of 0.5 and 1.0 products, so anything this small is float noise.
@@ -29,11 +31,6 @@ export function muscleVector(ex: Pick<Exercise, 'primary' | 'secondary'>): Vecto
   return v;
 }
 
-export function addInto(acc: Vector, v: Vector, times = 1): Vector {
-  for (const [m, x] of Object.entries(v) as [MuscleId, number][]) acc[m] = (acc[m] ?? 0) + x * times;
-  return acc;
-}
-
 export function dot(a: Vector, b: Vector): number {
   let sum = 0;
   for (const [m, x] of Object.entries(a) as [MuscleId, number][]) sum += x * (b[m] ?? 0);
@@ -41,7 +38,7 @@ export function dot(a: Vector, b: Vector): number {
 }
 
 export function bucketFor(score: number): Bucket {
-  if (score < EPSILON) return 'fresh';
+  if (score < FATIGUE_THRESHOLDS.pre - EPSILON) return 'fresh';
   if (score < FATIGUE_THRESHOLDS.fatigued - EPSILON) return 'pre';
   return 'fatigued';
 }
@@ -54,30 +51,10 @@ export function entryStart(entry: Entry): string | undefined {
 }
 
 /**
- * Fatigue vector of everything logged in the workout strictly before `beforeIso`,
- * leaving out one entry (the exercise being scored). Ordering by timestamps
- * instead of list position means dragging slots around never changes history.
- */
-export function sessionFatigue(
-  workout: Workout,
-  exercisesById: Map<string, Exercise>,
-  beforeIso: string,
-  excludeEntryId?: string,
-): Vector {
-  const acc: Vector = {};
-  for (const entry of workout.entries) {
-    if (entry.id === excludeEntryId || !entry.exerciseId) continue;
-    const ex = exercisesById.get(entry.exerciseId);
-    if (!ex) continue;
-    const workingBefore = entry.sets.filter((s) => !s.warmup && s.loggedAt < beforeIso).length;
-    if (workingBefore > 0) addInto(acc, muscleVector(ex), workingBefore);
-  }
-  return acc;
-}
-
-/**
  * Pre-fatigue score of an entry. For an entry that already has sets, the score
- * is taken at its first set; for one not started yet, at `nowIso`.
+ * is taken at its first set; for one not started yet, at `nowIso`. Earlier
+ * exercises are found by the time of their first working set, not by their place
+ * in the list, so dragging slots around never changes history.
  */
 export function preFatigue(
   workout: Workout,
@@ -87,13 +64,20 @@ export function preFatigue(
   nowIso: string,
 ): { score: number; bucket: Bucket } {
   const at = entryStart(entry) ?? nowIso;
-  const score = dot(muscleVector(exercise), sessionFatigue(workout, exercisesById, at, entry.id));
+  const own = muscleVector(exercise);
+  let score = 0;
+  for (const other of workout.entries) {
+    const ex = other.exerciseId ? exercisesById.get(other.exerciseId) : undefined;
+    if (other.id === entry.id || !ex) continue;
+    if (other.sets.some((s) => !s.warmup && s.loggedAt < at)) score += Math.min(1, dot(own, muscleVector(ex)));
+  }
   return { score, bucket: bucketFor(score) };
 }
 
 /**
  * Recomputes score and bucket for every started entry. Used after editing a
- * workout in History, because deleting or moving a set changes what came before.
+ * workout, because removing a set can change what came before, and on loading,
+ * so workouts logged under an older rule follow the current one.
  */
 export function recomputeFatigue(workout: Workout, exercisesById: Map<string, Exercise>): Workout {
   const entries = workout.entries.map((entry) => {

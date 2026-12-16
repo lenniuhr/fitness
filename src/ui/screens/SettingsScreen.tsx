@@ -21,7 +21,7 @@ import {
   snapshot,
   updateSettings,
 } from '../../state/store';
-import { Header, Stepper } from '../components';
+import { Screen, Stepper } from '../components';
 import { IconClose } from '../icons';
 
 const APP_VERSION = '0.1.0';
@@ -91,8 +91,7 @@ export function SettingsScreen() {
 
   const s = settings.value;
   return (
-    <div>
-      <Header back title="Settings" />
+    <Screen back title="Settings">
 
       <div class="section-label">Bodyweight</div>
       <div class="pad">
@@ -214,6 +213,6 @@ export function SettingsScreen() {
         Fitness {APP_VERSION} · profile {profileId.value}
         {debugEnabled.value ? ' · debug on' : ''}
       </div>
-    </div>
+    </Screen>
   );
 }

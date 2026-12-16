@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { seedExercises } from '../data/seedExercises';
 import { bucketFor, dot, muscleVector, preFatigue, recomputeFatigue } from './fatigue';
 import type { Entry, Exercise, MuscleId, SetLog, Workout } from './types';
 
@@ -36,37 +37,37 @@ describe('muscle vectors', () => {
 });
 
 describe('fatigue buckets', () => {
-  it('cuts at 0 and 3 set-equivalents', () => {
+  it('is full below half an exercise and low from two exercises on', () => {
     expect(bucketFor(0)).toBe('fresh');
+    expect(bucketFor(0.25)).toBe('fresh');
     expect(bucketFor(0.5)).toBe('pre');
-    expect(bucketFor(2.99)).toBe('pre');
-    expect(bucketFor(3)).toBe('fatigued');
+    expect(bucketFor(1.5)).toBe('pre');
+    expect(bucketFor(2)).toBe('fatigued');
   });
 });
 
 describe('pre-fatigue score', () => {
-  it('catches curls after rows through the biceps secondary', () => {
-    const w: Workout = { id: 'w', name: 'Back', startedAt: '2026-12-01T18:00:00.000Z', entries: [entry('a', 'row', sets(3, 0)), entry('b', 'curl', [])] };
-    const r = preFatigue(w, w.entries[1], curl, byId, '2026-12-01T18:30:00.000Z');
-    expect(r.score).toBe(1.5);
-    expect(r.bucket).toBe('pre');
+  const at = '2026-12-01T18:30:00.000Z';
+  const after = (done: Entry[], next: Exercise) => {
+    const e = entry('next', next.id, []);
+    return preFatigue({ id: 'w', name: 'W', startedAt: '2026-12-01T18:00:00.000Z', entries: [...done, e] }, e, next, byId, at);
+  };
+
+  it('counts half an exercise when it only trained the muscle as a helper', () => {
+    expect(after([entry('a', 'row', sets(3, 0))], curl)).toEqual({ score: 0.5, bucket: 'pre' });
+    expect(after([entry('a', 'pushdown', sets(4, 0))], bench)).toEqual({ score: 0.5, bucket: 'pre' });
   });
 
-  it('catches bench after pushdowns', () => {
-    const w: Workout = { id: 'w', name: 'Push', startedAt: '2026-12-01T18:00:00.000Z', entries: [entry('a', 'pushdown', sets(4, 0)), entry('b', 'bench', [])] };
-    expect(preFatigue(w, w.entries[1], bench, byId, '2026-12-01T18:30:00.000Z').score).toBe(2);
+  it('counts a similar exercise once, however many muscles they share', () => {
+    expect(after([entry('a', 'incline', sets(3, 0))], bench)).toEqual({ score: 1, bucket: 'pre' });
   });
 
-  it('is fatigued after a similar chest press', () => {
-    const w: Workout = { id: 'w', name: 'Chest', startedAt: '2026-12-01T18:00:00.000Z', entries: [entry('a', 'incline', sets(3, 0)), entry('b', 'bench', [])] };
-    const r = preFatigue(w, w.entries[1], bench, byId, '2026-12-01T18:30:00.000Z');
-    expect(r.score).toBe(4.5);
-    expect(r.bucket).toBe('fatigued');
+  it('gives the same score after two sets as after five', () => {
+    expect(after([entry('a', 'row', sets(2, 0))], curl)).toEqual(after([entry('a', 'row', sets(5, 0))], curl));
   });
 
-  it('ignores warmup sets', () => {
-    const w: Workout = { id: 'w', name: 'Back', startedAt: '2026-12-01T18:00:00.000Z', entries: [entry('a', 'row', sets(3, 0, true)), entry('b', 'curl', [])] };
-    expect(preFatigue(w, w.entries[1], curl, byId, '2026-12-01T18:30:00.000Z').bucket).toBe('fresh');
+  it('ignores exercises with warmup sets only', () => {
+    expect(after([entry('a', 'row', sets(3, 0, true))], curl).bucket).toBe('fresh');
   });
 
   it('scores an entry at its first set, so later sets and list order do not matter', () => {
@@ -80,7 +81,20 @@ describe('pre-fatigue score', () => {
     };
     const r = recomputeFatigue(w, byId);
     expect(r.entries[1].fatigueBucket).toBe('fresh');
-    // Rows came after three curl sets: 3 × (curl biceps 1.0 · row biceps 0.5).
-    expect(r.entries[0].fatigueScore).toBe(1.5);
+    expect(r.entries[0].fatigueScore).toBe(0.5);
+  });
+
+  it('rates a back and triceps day by what came before', () => {
+    const library = new Map(seedExercises('').map((e) => [e.id, e]));
+    const ids = ['ex-pull-up', 'ex-tbar-row', 'ex-pulldown-wide', 'ex-bar-pushdown', 'ex-overhead-ext-cable'];
+    const w: Workout = { id: 'w', name: 'Back', startedAt: '2026-12-01T18:00:00.000Z', entries: ids.map((id, i) => entry(id, id, sets(3, i * 10))) };
+    expect(recomputeFatigue(w, library).entries.map((e) => e.fatigueBucket)).toEqual(['fresh', 'pre', 'fatigued', 'fresh', 'pre']);
+  });
+
+  it('keeps face pulls fresh after a shoulder press', () => {
+    const library = new Map(seedExercises('').map((e) => [e.id, e]));
+    const ids = ['ex-db-shoulder-press', 'ex-face-pull'];
+    const w: Workout = { id: 'w', name: 'Push', startedAt: '2026-12-01T18:00:00.000Z', entries: ids.map((id, i) => entry(id, id, sets(3, i * 10))) };
+    expect(recomputeFatigue(w, library).entries[1].fatigueBucket).toBe('fresh');
   });
 });

@@ -4,6 +4,7 @@
 
 import { batch, computed, signal } from '@preact/signals';
 import { clock } from '../core/clock';
+import { recomputeFatigue } from '../core/fatigue';
 import { allAnchorStatuses, uberLevel } from '../core/levels';
 import type { BodyweightEntry, Exercise, Settings, Template, Workout } from '../core/types';
 import { DEFAULT_SETTINGS } from '../core/types';
@@ -117,7 +118,7 @@ function apply(snapshot: Snapshot) {
   batch(() => {
     exercises.value = snapshot.exercises;
     templates.value = snapshot.templates;
-    workouts.value = snapshot.workouts;
+    workouts.value = snapshot.workouts.map((w) => recomputeFatigue(w, exercisesById.value));
     bodyweight.value = snapshot.bodyweight;
     settings.value = snapshot.settings;
   });

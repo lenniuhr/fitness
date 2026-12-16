@@ -5,12 +5,13 @@
 import { fmtDate, fmtTime } from '../../core/format';
 import { recomputeFatigue } from '../../core/fatigue';
 import { newId } from '../../core/ids';
-import { BUCKET_LABELS, type Entry, type SetLog, type Workout } from '../../core/types';
+import { type Entry, type SetLog, type Workout } from '../../core/types';
 import { pop, push } from '../../state/nav';
 import { deleteWorkout, exercisesById, inspectMode, saveWorkout, workouts } from '../../state/store';
 import { DEFAULT_REPS } from '../../core/suggest';
+import { Battery } from '../Battery';
 import { BodyIcon } from '../BodyIcon';
-import { ConfirmButton, Header, NumberField } from '../components';
+import { ConfirmButton, Header, NumberField, Screen } from '../components';
 import { SwipeRow } from '../SwipeRow';
 import { minWeightOf, SetNumber } from '../workout/EntryCard';
 
@@ -47,8 +48,7 @@ export function WorkoutDetail(props: { id: string }) {
   };
 
   return (
-    <div>
-      <Header back title={fmtDate(w.startedAt)} />
+    <Screen back title={fmtDate(w.startedAt)}>
       <div class="field">
         <label>Name</label>
         <input class="text-input" value={w.name} onChange={(e) => save({ ...w, name: (e.target as HTMLInputElement).value || w.name })} />
@@ -71,7 +71,7 @@ export function WorkoutDetail(props: { id: string }) {
               <button class="list-row" style={{ borderTop: '1px solid var(--line)' }} onClick={() => ex && push({ kind: 'exerciseDetail', id: ex.id })}>
                 {ex && <BodyIcon primary={ex.primary} secondary={ex.secondary} size={36} />}
                 <span class="grow name">{ex?.name ?? 'Unknown exercise'}</span>
-                {entry.fatigueBucket && <span class={`badge ${entry.fatigueBucket === 'fresh' ? '' : 'warn'}`}>{BUCKET_LABELS[entry.fatigueBucket]}</span>}
+                {entry.fatigueBucket && <Battery bucket={entry.fatigueBucket} />}
               </button>
             </SwipeRow>
             {inspectMode.value && <div class="inspect pad">fatigue score {entry.fatigueScore?.toFixed(2) ?? '–'}</div>}
@@ -119,6 +119,6 @@ export function WorkoutDetail(props: { id: string }) {
           }}
         />
       </div>
-    </div>
+    </Screen>
   );
 }

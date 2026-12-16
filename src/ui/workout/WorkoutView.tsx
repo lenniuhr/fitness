@@ -13,7 +13,7 @@ import { remainingSec, rest } from '../../state/rest';
 import { activeWorkout, exercisesById, nowSec } from '../../state/store';
 import { addEntry, discardWorkout, finishWorkout, moveEntry } from '../../state/workout';
 import { BodyIcon } from '../BodyIcon';
-import { ConfirmButton, Header } from '../components';
+import { ConfirmButton, Screen } from '../components';
 import { DragList } from '../DragList';
 import { ExercisePicker } from '../ExercisePicker';
 import { IconDown, IconGrip, IconOpen, IconPlus, IconTrash } from '../icons';
@@ -26,8 +26,10 @@ export function WorkoutLayer() {
   if (summaryWorkoutId.value) {
     return (
       <div class="overlay">
-        <div class="overlay-inner">
-          <Summary workoutId={summaryWorkoutId.value} />
+        <div class="scroll-area">
+          <div class="column">
+            <Summary workoutId={summaryWorkoutId.value} />
+          </div>
         </div>
       </div>
     );
@@ -35,9 +37,7 @@ export function WorkoutLayer() {
   if (!activeWorkout.value) return null;
   return (
     <div class="overlay">
-      <div class="overlay-inner">
-        <WorkoutList />
-      </div>
+      <WorkoutList />
       <RestBar />
     </div>
   );
@@ -90,28 +90,27 @@ function WorkoutList() {
 
   const startReorder = () => {
     setReordering(true);
-    document.querySelector('.overlay')?.scrollTo({ top: 0 });
+    document.querySelector('.overlay .scroll-area')?.scrollTo({ top: 0 });
   };
 
   return (
-    <div>
-      <Header
-        left={
-          <button class="icon-btn" onClick={() => (workoutOpen.value = false)} aria-label="Minimize">
-            <IconDown />
-          </button>
-        }
-        title={
-          <span>
-            {w.name} <span class="muted num" style={{ fontWeight: 500 }}>{fmtClock(elapsed)}</span>
-          </span>
-        }
-        right={
-          <button class="text-btn" onClick={finish}>
-            Finish
-          </button>
-        }
-      />
+    <Screen
+      left={
+        <button class="icon-btn" onClick={() => (workoutOpen.value = false)} aria-label="Minimize">
+          <IconDown />
+        </button>
+      }
+      title={
+        <span>
+          {w.name} <span class="muted num" style={{ fontWeight: 500 }}>{fmtClock(elapsed)}</span>
+        </span>
+      }
+      right={
+        <button class="text-btn" onClick={finish}>
+          Finish
+        </button>
+      }
+    >
       {reordering ? (
         // Full cards are too tall to drag on a phone screen, so reordering
         // works on one short row per exercise.
@@ -165,7 +164,7 @@ function WorkoutList() {
           }}
         />
       )}
-    </div>
+    </Screen>
   );
 }
 

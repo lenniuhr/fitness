@@ -60,17 +60,18 @@ export type AnchorId = (typeof ANCHORS)[number];
 
 export type Bucket = 'fresh' | 'pre' | 'fatigued';
 
+/** Read out for the battery that shows the state on screen. */
 export const BUCKET_LABELS: Record<Bucket, string> = {
-  fresh: 'fresh',
-  pre: 'pre-fatigued',
-  fatigued: 'fatigued',
+  fresh: 'Battery full: muscles not used yet in this workout',
+  pre: 'Battery half: fewer than two exercises for these muscles came before',
+  fatigued: 'Battery low: two or more exercises for these muscles came before',
 };
 
 export interface Exercise {
   id: string;
   name: string;
   primary: MuscleId;
-  /** Each secondary counts 0.5 in the fatigue vector; flat on purpose (spec). */
+  /** Each secondary counts half in the fatigue score; flat on purpose. */
   secondary: MuscleId[];
   loadType: LoadType;
   /** Set only on the eight anchor lifts, which are locked in the editor. */
@@ -119,7 +120,7 @@ export interface Entry {
   pool: string[];
   exerciseId?: string;
   restSec?: number;
-  /** Raw pre-fatigue score, stored so the buckets can be re-cut later. */
+  /** Pre-fatigue score and bucket, see fatigue.ts. Taken again on loading. */
   fatigueScore?: number;
   fatigueBucket?: Bucket;
   sets: SetLog[];
