@@ -35,11 +35,8 @@ export const DECAY_PERIOD_MS = 8 * WEEK;
 /** Used for the standards when no bodyweight has been logged yet. */
 export const DEFAULT_BODYWEIGHT = 80;
 
-/**
- * One rank per two levels, starting at each even level, which is also where the
- * standards table has its columns. Challenger is level 10 alone.
- */
-export const RANKS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Challenger'] as const;
+/** One rank, and with it one emblem, per two levels. The last one is level 10 alone. */
+export const RANK_COUNT = 6;
 
 export const ANCHOR_LABELS: Record<AnchorId, string> = {
   chest: 'Chest',
@@ -47,7 +44,7 @@ export const ANCHOR_LABELS: Record<AnchorId, string> = {
   upperBack: 'Upper back',
   shoulders: 'Shoulders',
   quads: 'Quads',
-  hamstrings: 'Hamstrings & glutes',
+  hamstrings: 'Hamstrings',
   biceps: 'Biceps',
   triceps: 'Triceps',
 };
@@ -57,20 +54,9 @@ export function epley(weight: number, reps: number): number {
   return weight * (1 + reps / 30);
 }
 
-/** Index into RANKS of the rank reached so far: 0 for Bronze, 5 for Challenger. */
+/** Which emblem a level wears: 0 for the plainest, RANK_COUNT - 1 for level 10. */
 export function rankIndex(level: number): number {
-  // From the whole level, the same one that picks the division, so the two never disagree.
-  return Math.max(0, Math.min(RANKS.length - 1, Math.floor(Math.floor(level + 1e-9) / 2)));
-}
-
-/**
- * The rank reached so far, with its division: the display shows "5.9 · Gold II",
- * "6.1 · Platinum I". The division is the whole level, even I and odd II.
- */
-export function rankName(level: number): string {
-  const rank = rankIndex(level);
-  if (rank === RANKS.length - 1) return RANKS[rank];
-  return `${RANKS[rank]} ${Math.floor(level + 1e-9) % 2 === 1 ? 'II' : 'I'}`;
+  return Math.max(0, Math.min(RANK_COUNT - 1, Math.floor(Math.floor(level + 1e-9) / 2)));
 }
 
 /**
@@ -117,6 +103,13 @@ export function levelFromLoad(load: number, tiers: number[]): number {
     if (load < hi) return 2 * k + (2 * Math.log(load / lo)) / Math.log(hi / lo);
   }
   return 10;
+}
+
+/** The load a whole level starts at: the way back through levelFromLoad. */
+export function loadForLevel(level: number, tiers: number[]): number {
+  const k = Math.floor(level / 2);
+  if (level % 2 === 0) return tiers[k];
+  return k === 0 ? (tiers[0] + tiers[1]) / 2 : Math.sqrt(tiers[k] * tiers[k + 1]);
 }
 
 /** Bodyweight at a moment: the latest entry at or before it, else the earliest entry. */
@@ -227,17 +220,14 @@ export function anchorStatus(
 }
 
 /**
- * What is still missing to the next rank: its name and the kg of estimated
- * one-rep max between the best set and that rank's standard. The next rank is
- * the next even level, so division I skips over division II. Rounded up to
- * whole kg, so it reads at least 1 kg until the rank is reached. Nothing for
- * Challenger and for unrated anchors.
+ * The kg of estimated one-rep max still missing to the next whole level.
+ * Rounded up, so it reads at least 1 kg until the level is reached. Nothing at
+ * level 10 and for unrated anchors.
  */
-export function nextRank(status: AnchorStatus): { name: string; kg: number } | undefined {
-  if (!status.rated || !status.best) return undefined;
-  const next = rankIndex(status.level) + 1;
-  if (next >= RANKS.length) return undefined;
-  return { name: RANKS[next], kg: Math.max(1, Math.ceil(status.tiers[next] - status.best.e1rm)) };
+export function kgToNextLevel(status: AnchorStatus): number | undefined {
+  if (!status.rated || !status.best || status.level >= 10) return undefined;
+  const next = Math.floor(status.level + 1e-9) + 1;
+  return Math.max(1, Math.ceil(loadForLevel(next, status.tiers) - status.best.e1rm));
 }
 
 /** Finds each anchor's exercise: the one exercise flagged with that anchor. */

@@ -39,7 +39,7 @@ export const MUSCLE_LABELS: Record<MuscleId, string> = {
 };
 
 /**
- * How the logged weight is meant. It also picks the equipment glyph.
+ * How the logged weight is meant.
  * barbell: total including the bar. dumbbell: per dumbbell.
  * machine / cable: the stack or plate number. bodyweight: added weight, negative = assisted.
  */
@@ -123,6 +123,7 @@ export interface Entry {
   /** Pre-fatigue score and bucket, see fatigue.ts. Taken again on loading. */
   fatigueScore?: number;
   fatigueBucket?: Bucket;
+  /** In the order of the rows on screen, whatever order they were ticked in. */
   sets: SetLog[];
 }
 
@@ -144,10 +145,13 @@ export interface BodyweightEntry {
 
 export interface Settings {
   defaultRestSec: number;
+  /** How many workouts a week needs to feed the training buff, 1 to 7. */
+  workoutsPerWeek: number;
   /** When the last JSON export was made, shown in Settings as a nudge to back up. */
   lastExportAt?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   defaultRestSec: 120,
+  workoutsPerWeek: 3,
 };

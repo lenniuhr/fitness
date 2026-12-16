@@ -5,8 +5,8 @@
 // timestamps as ISO strings and weights as plain kg numbers, and keeps each
 // logged exercise's raw fatigue score and bucket. Everything runs offline.
 
-import type { Snapshot } from './db';
-import { DEFAULT_SETTINGS } from '../core/types';
+import { DEFAULT_SETTINGS, LOAD_TYPES, MUSCLES, type Settings } from '../core/types';
+import { RECORD_STORES, type RecordStore, type Snapshot } from './db';
 
 export const EXPORT_FORMAT = 'fitness-export';
 export const EXPORT_VERSION = 1;
@@ -34,11 +34,37 @@ export function exportFileName(nowIso: string): string {
   return `fitness-export-${nowIso.slice(0, 10)}.json`;
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const isText = (v: unknown): v is string => typeof v === 'string';
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isDate = (v: unknown) => isText(v) && !Number.isNaN(Date.parse(v));
+const isListOf = (v: unknown, check: (item: unknown) => boolean) => Array.isArray(v) && v.every(check);
+const isOneOf = (v: unknown, list: readonly string[]) => isText(v) && list.includes(v);
+
+const isSet = (s: unknown) => isObject(s) && isText(s.id) && isNumber(s.weight) && isNumber(s.reps) && typeof s.warmup === 'boolean' && isDate(s.loggedAt);
+const isEntry = (e: unknown) => isObject(e) && isText(e.id) && isListOf(e.pool, isText) && (e.exerciseId === undefined || isText(e.exerciseId)) && isListOf(e.sets, isSet);
+
+/** What the screens need from each record; anything less would break them after the import. */
+const CHECKS: Record<RecordStore, (r: Record<string, unknown>) => boolean> = {
+  exercises: (r) => isText(r.name) && isOneOf(r.primary, MUSCLES) && isListOf(r.secondary, (m) => isOneOf(m, MUSCLES)) && isOneOf(r.loadType, LOAD_TYPES),
+  templates: (r) => isText(r.name) && isNumber(r.order) && isListOf(r.slots, (s) => isObject(s) && isText(s.id) && isListOf(s.exerciseIds, isText)),
+  workouts: (r) => isText(r.name) && isDate(r.startedAt) && (r.finishedAt === undefined || isDate(r.finishedAt)) && isListOf(r.entries, isEntry),
+  bodyweight: (r) => isDate(r.date) && isNumber(r.kg),
+};
+
+/** Damaged or missing settings fall back to their default; they are no reason to refuse a backup. */
+function readSettings(raw: Partial<Settings> | undefined): Settings {
+  const s = { ...DEFAULT_SETTINGS, ...raw };
+  if (!isNumber(s.defaultRestSec)) s.defaultRestSec = DEFAULT_SETTINGS.defaultRestSec;
+  if (!Number.isInteger(s.workoutsPerWeek) || s.workoutsPerWeek < 1 || s.workoutsPerWeek > 7) s.workoutsPerWeek = DEFAULT_SETTINGS.workoutsPerWeek;
+  return s;
+}
+
 /**
  * Checks an import before it replaces anything. It refuses files from another
- * app or a newer format, and any record without an id or with a workout that
- * points at an exercise the file does not contain, because a half-valid import
- * would silently break history.
+ * app or a newer format, any damaged record, and any workout that points at an
+ * exercise the file does not contain, because a half-valid import would break
+ * the app after the old data is gone.
  */
 export function parseImport(text: string): Snapshot {
   let data: unknown;
@@ -51,13 +77,14 @@ export function parseImport(text: string): Snapshot {
   if (!d || d.format !== EXPORT_FORMAT) throw new Error('This is not a Fitness export file.');
   if (typeof d.version !== 'number' || d.version > EXPORT_VERSION)
     throw new Error(`Export format ${String(d.version)} is newer than this app understands (${EXPORT_VERSION}).`);
-  for (const key of ['exercises', 'templates', 'workouts', 'bodyweight'] as const) {
-    if (!Array.isArray(d[key])) throw new Error(`The file has no ${key} list.`);
-    if ((d[key] as { id?: unknown }[]).some((r) => typeof r?.id !== 'string')) throw new Error(`A record in ${key} has no id.`);
+  for (const key of RECORD_STORES) {
+    const list: unknown = d[key];
+    if (!Array.isArray(list)) throw new Error(`The file has no ${key} list.`);
+    if (!list.every((r) => isObject(r) && isText(r.id) && CHECKS[key](r))) throw new Error(`The file is damaged: a record in ${key} is not complete.`);
   }
   const exerciseIds = new Set(d.exercises!.map((e) => e.id));
   for (const w of d.workouts!)
-    for (const e of w.entries ?? [])
+    for (const e of w.entries)
       if (e.exerciseId && !exerciseIds.has(e.exerciseId))
         throw new Error(`Workout "${w.name}" uses an exercise that is not in the file.`);
   return {
@@ -65,6 +92,6 @@ export function parseImport(text: string): Snapshot {
     templates: d.templates!,
     workouts: d.workouts!,
     bodyweight: d.bodyweight!,
-    settings: { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) },
+    settings: readSettings(d.settings),
   };
 }

@@ -5,10 +5,9 @@ import {
   allAnchorStatuses,
   anchorStatus,
   epley,
+  kgToNextLevel,
   levelFromLoad,
-  nextRank,
   rankIndex,
-  rankName,
   tierLoads,
   uberLevel,
 } from './levels';
@@ -83,26 +82,7 @@ describe('level scale', () => {
 });
 
 describe('ranks', () => {
-  it('names two divisions per rank: even level I, odd level II', () => {
-    expect(rankName(0)).toBe('Bronze I');
-    expect(rankName(1.2)).toBe('Bronze II');
-    expect(rankName(2)).toBe('Silver I');
-    expect(rankName(3.5)).toBe('Silver II');
-    expect(rankName(4.99)).toBe('Gold I');
-    expect(rankName(5.96)).toBe('Gold II');
-    expect(rankName(6.1)).toBe('Platinum I');
-    expect(rankName(7)).toBe('Platinum II');
-    expect(rankName(8.4)).toBe('Diamond I');
-    expect(rankName(9.99)).toBe('Diamond II');
-  });
-  it('takes rank and division from the same whole level, a hair under a rank', () => {
-    // Shown as 3.9. Rank and division must not disagree and read "Gold II".
-    expect(rankName(4 - 1.5e-9)).toBe('Silver II');
-  });
-  it('names level 10 Challenger, with no division', () => {
-    expect(rankName(10)).toBe('Challenger');
-  });
-  it('gives the rank index without the division', () => {
+  it('steps up the emblem every second level', () => {
     expect(rankIndex(0)).toBe(0);
     expect(rankIndex(5.96)).toBe(2);
     expect(rankIndex(9.99)).toBe(4);
@@ -171,41 +151,37 @@ describe('anchor status', () => {
   });
 });
 
-describe('distance to the next rank', () => {
+describe('distance to the next level', () => {
   const now = new Date('2026-12-11T12:00:00.000Z');
   const benched = (weight: number, reps: number) =>
     anchorStatus('chest', bench, [w('a', '2026-12-08T18:00:00.000Z', 'bench', [[weight, reps]])], bw88, now);
 
-  it('is the e1RM still missing to the next rank, in whole kg rounded up', () => {
-    // 80 × 11 is an e1RM of 109.33 kg: Platinum I. Diamond starts at 134.2 kg.
-    expect(nextRank(benched(80, 11))).toEqual({ name: 'Diamond', kg: 25 });
+  it('is the e1RM still missing to the next whole level, in kg rounded up', () => {
+    // 80 × 11 is an e1RM of 109.33 kg, level 6.2. Level 7 is the geometric mean of 107 and 134.2 kg.
+    expect(kgToNextLevel(benched(80, 11))).toBe(11);
+    // 125 × 1 is an e1RM of 129.17 kg, level 7.7. Level 8 starts at 134.2 kg.
+    expect(kgToNextLevel(benched(125, 1))).toBe(6);
   });
 
-  it('points at the next rank from division II too, not at the next division', () => {
-    const st = benched(125, 1); // level 7.4: Platinum II
-    expect(rankName(st.level)).toBe('Platinum II');
-    expect(nextRank(st)).toEqual({ name: 'Diamond', kg: 6 });
+  it('never reads 0 kg while the level is not reached', () => {
+    // 129.8 × 1 is an e1RM of 134.13 kg, 0.07 kg short of level 8.
+    expect(kgToNextLevel(benched(129.8, 1))).toBe(1);
   });
 
-  it('never reads 0 kg while the rank is not reached', () => {
-    // 129.8 × 1 is an e1RM of 134.13 kg, 0.07 kg short of Diamond.
-    expect(nextRank(benched(129.8, 1))).toEqual({ name: 'Diamond', kg: 1 });
-  });
-
-  it('points at Silver from Bronze', () => {
-    // 40 × 1 is an e1RM of 41.33 kg. Silver starts at 63 kg.
-    expect(nextRank(benched(40, 1))).toEqual({ name: 'Silver', kg: 22 });
+  it('follows the straight line below level 2', () => {
+    // 30 × 1 is an e1RM of 31 kg. Level 1 is halfway between the empty bar and 63 kg.
+    expect(kgToNextLevel(benched(30, 1))).toBe(11);
   });
 
   it('counts the whole load for pull-ups, bodyweight included', () => {
     const st = anchorStatus('lats', pullup, [w('a', '2026-12-08T18:00:00.000Z', 'pullup', [[0, 11]])], bw88, now);
     // e1RM 120.27 kg against the 122.6 kg (bodyweight + 34.6) of level 6.
-    expect(nextRank(st)).toEqual({ name: 'Platinum', kg: 3 });
+    expect(kgToNextLevel(st)).toBe(3);
   });
 
-  it('is nothing for Challenger and for unrated anchors', () => {
-    expect(nextRank(benched(170, 1))).toBeUndefined();
-    expect(nextRank(anchorStatus('chest', bench, [], bw88, now))).toBeUndefined();
+  it('is nothing at level 10 and for unrated anchors', () => {
+    expect(kgToNextLevel(benched(170, 1))).toBeUndefined();
+    expect(kgToNextLevel(anchorStatus('chest', bench, [], bw88, now))).toBeUndefined();
   });
 });
 

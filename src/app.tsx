@@ -52,6 +52,8 @@ function TabRoot() {
 export function App() {
   useEffect(() => {
     loadProfile(initialProfile()).catch(reportError);
+    // Without this the phone may delete the training data when storage runs low.
+    navigator.storage?.persist?.().catch(() => undefined);
   }, []);
 
   useEffect(() => {

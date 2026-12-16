@@ -78,4 +78,10 @@ describe('emblem progress', () => {
     expect(progressDash(6)).toBe(0);
     expect(progressDash(0)).toBe(0);
   });
+
+  it('gives the part that strength alone fills in the level shown with the buff', () => {
+    expect(progressDash(4.5, 4.75)).toBeCloseTo(105, 5);
+    expect(progressDash(4.75, 5.25)).toBe(0);
+    expect(progressDash(9.5, 10)).toBeCloseTo(105, 5);
+  });
 });

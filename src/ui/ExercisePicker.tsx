@@ -1,14 +1,18 @@
 // Bottom sheet to choose an exercise: search plus the library grouped by
-// primary muscle. Used for adding exercises to a slot pool and to a workout.
+// primary muscle, or a new exercise made on the spot. Used for adding exercises
+// to a slot pool and to a workout.
 
 import { useMemo, useState } from 'preact/hooks';
 import { MUSCLES, MUSCLE_LABELS, type Exercise } from '../core/types';
 import { exercises } from '../state/store';
 import { BodyIcon } from './BodyIcon';
 import { Sheet } from './components';
+import { IconPlus } from './icons';
+import { ExerciseEditor } from './screens/ExerciseEditor';
 
-export function ExercisePicker(props: { title: string; exclude?: string[]; onPick: (ex: Exercise) => void; onClose: () => void; onCreate?: () => void }) {
+export function ExercisePicker(props: { title: string; exclude?: string[]; onPick: (ex: Exercise) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
+  const [creating, setCreating] = useState(false);
   const groups = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const list = exercises.value
@@ -18,9 +22,22 @@ export function ExercisePicker(props: { title: string; exclude?: string[]; onPic
     return MUSCLES.map((m) => ({ muscle: m, items: list.filter((e) => e.primary === m) })).filter((g) => g.items.length);
   }, [q, exercises.value, props.exclude]);
 
+  if (creating) {
+    return (
+      <div class="overlay top">
+        <ExerciseEditor name={q.trim()} onDone={(ex) => (ex ? props.onPick(ex) : setCreating(false))} />
+      </div>
+    );
+  }
+
   return (
     <Sheet title={props.title} onClose={props.onClose}>
       <input class="text-input search" placeholder="Search exercises" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
+      <div class="pad">
+        <button class="btn block" onClick={() => setCreating(true)}>
+          <IconPlus size={18} /> New exercise
+        </button>
+      </div>
       {groups.map((g) => (
         <div key={g.muscle}>
           <div class="section-label" style={{ marginTop: 16 }}>
@@ -35,13 +52,6 @@ export function ExercisePicker(props: { title: string; exclude?: string[]; onPic
         </div>
       ))}
       {groups.length === 0 && <div class="empty">No exercise matches.</div>}
-      {props.onCreate && (
-        <div class="pad" style={{ marginTop: 16 }}>
-          <button class="btn ghost block" onClick={props.onCreate}>
-            New exercise
-          </button>
-        </div>
-      )}
     </Sheet>
   );
 }

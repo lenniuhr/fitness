@@ -1,6 +1,7 @@
-/* Design rules from the spec: dark by default, one accent colour used only for
-   what is alive (current set, timer, progress), numbers as the main visual
-   element in tabular figures, and lines and spacing instead of nested boxes. */
+/* Design rules: dark by default, one accent colour used only for what is alive
+   (the next set, the rest timer, progress) and the trained muscles, numbers as
+   the main visual element in tabular figures, and lines and spacing instead of
+   nested boxes. What is done steps back; what can be pressed is a filled grey. */
 
 :root {
   color-scheme: dark;
@@ -10,17 +11,18 @@
   --line: #24242c;
   --text: #f2f2f5;
   --muted: #8d8d99;
+  /* Decoration only, too dark for text. */
   --faint: #55555f;
+  /* Outline of an empty check. */
+  --ctl: #686870;
   /* The accent: a saturated neon magenta, the ring colour. Picked during the
      build (spec open item); change it here and in the app icon. */
   --accent: #ff2e88;
   --accent-soft: rgba(255, 46, 136, 0.14);
+  /* The part of the level that comes from regular training, not from strength. */
+  --buff: #ffd3e4;
   --accent-mid: rgba(255, 46, 136, 0.5);
-  /* Reserved for the v2 consistency bonus segment, so it never reads as strength. */
-  --bonus: #2ee6ff;
   --danger: #ff5a5f;
-  --on-accent: #0b0b0f;
-  --radius: 14px;
   --tabbar-h: 56px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -80,9 +82,6 @@ button:disabled {
 
 .muted {
   color: var(--muted);
-}
-.faint {
-  color: var(--faint);
 }
 .accent {
   color: var(--accent);
@@ -174,7 +173,6 @@ button:disabled {
 .text-btn {
   height: 44px;
   padding: 0 10px;
-  color: var(--accent);
   font-weight: 600;
 }
 
@@ -295,7 +293,7 @@ button.list-row:active {
   gap: 8px;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 24px;
+  border-radius: 12px;
   font-weight: 600;
   background: var(--surface-2);
 }
@@ -303,12 +301,8 @@ button.list-row:active {
   filter: brightness(1.2);
 }
 .btn.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.btn.ghost {
-  background: transparent;
-  border: 1px solid var(--line);
+  background: var(--text);
+  color: var(--bg);
 }
 .btn.danger {
   background: transparent;
@@ -319,7 +313,7 @@ button.list-row:active {
   width: 100%;
 }
 .btn.small {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   font-size: 14px;
 }
@@ -328,17 +322,26 @@ button.list-row:active {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 17px;
-  border: 1px solid var(--line);
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--surface-2);
   font-size: 14px;
   white-space: nowrap;
 }
 .chip.on {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--text);
+  font-weight: 600;
+}
+/* The small cross inside a chip still gets a full-size target. */
+.chip > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 42px;
+  margin-right: -14px;
 }
 .chips {
   display: flex;
@@ -400,7 +403,7 @@ button.list-row:active {
   gap: 2px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--faint);
+  color: var(--muted);
 }
 .tabbar button.on {
   color: var(--text);
@@ -447,7 +450,6 @@ button.list-row:active {
   border-radius: 4px;
   flex-shrink: 0;
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
   animation: pulse 1.8s ease-in-out infinite;
 }
 @keyframes pulse {
@@ -473,6 +475,14 @@ button.list-row:active {
   background: var(--bg);
 }
 
+.overlay.top {
+  z-index: 70;
+}
+/* Without a rest timer below it, the content itself keeps clear of the home bar. */
+.overlay .column {
+  padding-bottom: calc(16px + var(--safe-bottom));
+}
+
 .slot-card {
   display: flex;
   align-items: center;
@@ -496,6 +506,16 @@ button.list-row:active {
   min-width: 0;
   text-align: left;
 }
+.slot-card .body.open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-weight: 600;
+}
+.slot-card .chips {
+  margin-top: 8px;
+}
 .slot-card.dragging {
   position: relative;
   z-index: 5;
@@ -503,28 +523,8 @@ button.list-row:active {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 .slot-card .pick {
-  color: var(--accent);
   font-weight: 600;
 }
-.slot-card.done .name {
-  color: var(--muted);
-}
-
-.dots {
-  display: flex;
-  gap: 4px;
-  margin-top: 6px;
-}
-.dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-}
-.dots i.on {
-  background: var(--accent);
-}
-
 /* ---------- rest timer bar ---------- */
 
 .rest-bar {
@@ -556,10 +556,6 @@ button.list-row:active {
 .rest-bar.over .time {
   color: var(--accent);
 }
-.rest-bar.idle .time {
-  color: var(--faint);
-}
-
 /* ---------- exercise cards: each slot logged in place in the workout list ---------- */
 
 /* A thick band between cards separates exercises at a glance; the thin lines
@@ -577,9 +573,6 @@ button.list-row:active {
   font-size: 17px;
   font-weight: 600;
   line-height: 1.25;
-}
-.entry-head .pick {
-  color: var(--accent);
 }
 .icon-placeholder {
   width: 44px;
@@ -607,10 +600,7 @@ button.list-row:active {
   margin: 8px 16px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--accent);
   font-size: 14px;
-  font-weight: 600;
 }
 .hint.quiet {
   background: var(--surface);
@@ -644,37 +634,32 @@ button.list-row:active {
 
 .set-row {
   display: grid;
-  grid-template-columns: 40px 1fr 1fr;
+  /* Weight gets more room than reps: "102.5" has to fit on a narrow phone. */
+  grid-template-columns: 40px 74px 1.3fr 1fr;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--line);
 }
-/* The running workout has two columns more than a finished one: the recent best of the set, and the check. */
-.set-row.log {
-  /* Weight gets more room than reps: "102.5" has to fit on a narrow phone. */
+/* The running workout has one column more: the check. */
+.with-check .set-row {
   grid-template-columns: 40px 74px 1.3fr 1fr 44px;
-  gap: 6px;
 }
 .set-row.head {
   padding-top: 0;
   padding-bottom: 6px;
-  border-bottom: none;
   text-align: center;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--muted);
 }
 .set-row .prev {
   text-align: center;
   font-size: 14px;
   white-space: nowrap;
   color: var(--muted);
-}
-.set-row.logged {
-  background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
 }
 /* The set number is a button (tap for warmup), so it gets a surface of its own. */
 .set-no {
@@ -694,28 +679,40 @@ button.list-row:active {
 .set-no.w {
   color: #ffc400;
 }
+
+/* A finished set steps back, so the next one is the loudest thing on screen. */
 .set-row.logged .set-no {
-  background: transparent;
+  background: none;
 }
-.set-row.logged .set-no:not(.w) {
+.set-row.logged .num-field input {
+  color: var(--muted);
+}
+.set-row.next {
+  background: var(--accent-soft);
+}
+.set-row.next .set-no:not(.w) {
   color: var(--accent);
 }
+.set-row.next .set-no,
+.set-row.next .num-field {
+  background: #2c1522;
+}
 
-/* Two states only: a grey outline is open, a filled circle is logged. */
+/* An empty circle is open, a tick is done. Pink is the one to do next. */
 .check {
   width: 44px;
   height: 44px;
   border-radius: 22px;
-  border: 2px solid var(--line);
+  border: 2px solid var(--ctl);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--faint);
+}
+.set-row.next .check {
+  border-color: var(--accent);
 }
 .check.on {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: transparent;
 }
 
 /* ---------- typed number: big digits with a small unit below ---------- */
@@ -725,7 +722,7 @@ button.list-row:active {
   min-width: 0;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: var(--surface);
+  background: var(--surface-2);
   text-align: center;
   cursor: text;
 }
@@ -766,7 +763,7 @@ button.list-row:active {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--faint);
+  color: var(--muted);
   text-transform: uppercase;
 }
 
@@ -805,7 +802,7 @@ button.list-row:active {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--faint);
+  color: var(--muted);
   text-transform: uppercase;
 }
 .stepper input.value {
@@ -884,39 +881,23 @@ button.list-row:active {
   border-color: var(--surface-2);
 }
 
-/* ---------- über ring and levels ---------- */
+/* ---------- levels ---------- */
 
-.ring-wrap {
+.level-wrap {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  justify-content: center;
   padding: 8px 0 4px;
 }
-.ring-btn {
-  position: relative;
-  display: block;
-}
-.ring-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.ring-center .big {
-  font-size: 56px;
+.emblem-level {
+  font-size: 28px;
   font-weight: 750;
-  line-height: 1;
   letter-spacing: -0.03em;
+  fill: var(--text);
 }
-.ring-center .tier {
-  margin-top: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--accent);
+.emblem-buff {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--text);
 }
 .level-wheel {
   display: block;
@@ -934,12 +915,26 @@ button.list-row:active {
   letter-spacing: -0.03em;
   fill: var(--text);
 }
-.wheel-tier {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  fill: var(--accent);
+.wheel-buff {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text);
+}
+/* What is missing stands at the end of the bar, next to the sign for a level up. */
+.level-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.level-progress .bar {
+  flex: 1;
+}
+.level-progress svg {
+  color: var(--accent);
+  vertical-align: -2px;
 }
 
 .bar {
@@ -953,16 +948,6 @@ button.list-row:active {
   height: 100%;
   background: var(--accent);
   border-radius: 2px;
-}
-
-.week-counter {
-  text-align: center;
-  font-size: 15px;
-  color: var(--muted);
-  margin: 4px 0 8px;
-}
-.week-counter b {
-  color: var(--text);
 }
 
 .template-card {
@@ -1005,15 +990,6 @@ button.list-row:active {
   background: var(--surface-2);
   color: var(--muted);
 }
-.badge.accent {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.badge.warn {
-  background: rgba(255, 196, 0, 0.14);
-  color: #ffc400;
-}
-
 .toast {
   position: fixed;
   left: 50%;

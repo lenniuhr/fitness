@@ -47,6 +47,8 @@ export function DragList<T>(props: {
 
   const onDown = (index: number) => (e: PointerEvent) => {
     e.preventDefault();
+    // The row may also listen for swipes.
+    e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const heights = refs.current.slice(0, props.items.length).map((el) => el?.getBoundingClientRect().height ?? 0);
     setDrag({ from: index, to: index, dy: 0, startY: e.clientY, heights, pointerId: e.pointerId });

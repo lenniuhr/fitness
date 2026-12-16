@@ -47,10 +47,9 @@ describe('fatigue buckets', () => {
 });
 
 describe('pre-fatigue score', () => {
-  const at = '2026-12-01T18:30:00.000Z';
   const after = (done: Entry[], next: Exercise) => {
     const e = entry('next', next.id, []);
-    return preFatigue({ id: 'w', name: 'W', startedAt: '2026-12-01T18:00:00.000Z', entries: [...done, e] }, e, next, byId, at);
+    return preFatigue({ id: 'w', name: 'W', startedAt: '2026-12-01T18:00:00.000Z', entries: [...done, e] }, e, next, byId);
   };
 
   it('counts half an exercise when it only trained the muscle as a helper', () => {
@@ -66,22 +65,30 @@ describe('pre-fatigue score', () => {
     expect(after([entry('a', 'row', sets(2, 0))], curl)).toEqual(after([entry('a', 'row', sets(5, 0))], curl));
   });
 
-  it('ignores exercises with warmup sets only', () => {
-    expect(after([entry('a', 'row', sets(3, 0, true))], curl).bucket).toBe('fresh');
+  it('counts the exercises above it from the start of the workout, ticked or not', () => {
+    expect(after([entry('a', 'row', [])], curl)).toEqual(after([entry('a', 'row', sets(3, 0))], curl));
   });
 
-  it('scores an entry at its first set, so later sets and list order do not matter', () => {
-    // Curls done first (18:00), rows after (18:10): the curls were fresh even
-    // though the rows sit above them in the list.
+  it('counts only what was really trained once the workout is finished', () => {
     const w: Workout = {
       id: 'w',
       name: 'Back',
       startedAt: '2026-12-01T18:00:00.000Z',
+      finishedAt: '2026-12-01T19:00:00.000Z',
+      entries: [entry('a', 'row', sets(3, 0, true)), entry('b', 'curl', sets(3, 10))],
+    };
+    expect(recomputeFatigue(w, byId).entries[1].fatigueBucket).toBe('fresh');
+  });
+
+  it('goes by the order in the list, not by which set was ticked first', () => {
+    const w: Workout = {
+      id: 'w',
+      name: 'Back',
+      startedAt: '2026-12-01T18:00:00.000Z',
+      // The curls were ticked before the rows above them.
       entries: [entry('a', 'row', sets(3, 10)), entry('b', 'curl', sets(3, 0))],
     };
-    const r = recomputeFatigue(w, byId);
-    expect(r.entries[1].fatigueBucket).toBe('fresh');
-    expect(r.entries[0].fatigueScore).toBe(0.5);
+    expect(recomputeFatigue(w, byId).entries.map((e) => e.fatigueBucket)).toEqual(['fresh', 'pre']);
   });
 
   it('rates a back and triceps day by what came before', () => {

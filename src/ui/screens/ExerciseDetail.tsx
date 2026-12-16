@@ -7,7 +7,7 @@ import { ANCHOR_LABELS, bodyweightAt, epley } from '../../core/levels';
 import { workingSets } from '../../core/suggest';
 import { LOAD_TYPE_LABELS, MUSCLE_LABELS } from '../../core/types';
 import { push } from '../../state/nav';
-import { bodyweight, exercisesById, inspectMode, workouts } from '../../state/store';
+import { bodyweight, exercisesById, finishedWorkouts, inspectMode } from '../../state/store';
 import { Battery } from '../Battery';
 import { BodyIcon } from '../BodyIcon';
 import { LineChart, type ChartPoint } from '../Chart';
@@ -18,7 +18,8 @@ export function ExerciseDetail(props: { id: string }) {
   const ex = exercisesById.value.get(props.id);
   if (!ex) return <Header back title="Exercise" />;
 
-  const sessions = workouts.value
+  // Finished ones only: the running workout is changed in its own cards.
+  const sessions = finishedWorkouts.value
     .flatMap((w) => w.entries.filter((e) => e.exerciseId === ex.id && workingSets(e.sets).length > 0).map((e) => ({ w, e, at: entryStart(e) ?? w.startedAt })))
     .sort((a, b) => (a.at < b.at ? 1 : -1));
 
@@ -69,7 +70,7 @@ export function ExerciseDetail(props: { id: string }) {
               <div class="small">{ex.note}</div>
             </div>
           )}
-          {ex.anchor && <span class="badge accent">ANCHOR · {ANCHOR_LABELS[ex.anchor].toUpperCase()}</span>}
+          {ex.anchor && <span class="badge">ANCHOR · {ANCHOR_LABELS[ex.anchor].toUpperCase()}</span>}
         </div>
       </div>
 

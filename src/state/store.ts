@@ -3,6 +3,7 @@
 // through to IndexedDB. Logic stays in src/core and only reads these values.
 
 import { batch, computed, signal } from '@preact/signals';
+import { BUFF_STEPS_PER_LEVEL, trainingBuff } from '../core/buff';
 import { clock } from '../core/clock';
 import { recomputeFatigue } from '../core/fatigue';
 import { allAnchorStatuses, uberLevel } from '../core/levels';
@@ -46,12 +47,17 @@ function readDebugFlag(): boolean {
 
 export const debugEnabled = signal(readDebugFlag());
 
+// The panel can also be turned off in the address (?debug=0).
+if (!debugEnabled.value && clock.isAltered()) clock.reset();
+
 /** Debug "Inspect": shows computed values (e1RM, fatigue score, level fractions) next to the UI. */
 export const inspectMode = signal(false);
 
 export function setDebugEnabled(on: boolean) {
   safeSet(DEBUG_KEY, on ? '1' : null);
   debugEnabled.value = on;
+  // A moved clock would put a wrong date on real workouts.
+  if (!on) clock.reset();
   if (!on && profileId.value !== MAIN_PROFILE) void loadProfile(MAIN_PROFILE);
 }
 
@@ -105,7 +111,11 @@ export const sortedTemplates = computed(() => [...templates.value].sort((a, b) =
 export const anchorStatuses = computed(() =>
   allAnchorStatuses(exercises.value, workouts.value, bodyweight.value, new Date(nowMin.value)),
 );
+/** Strength alone: the average of the eight anchors. */
 export const uber = computed(() => uberLevel(anchorStatuses.value));
+export const buff = computed(() => trainingBuff(workouts.value, new Date(nowMin.value), settings.value.workoutsPerWeek));
+/** The main level as shown: strength plus the training buff. */
+export const level = computed(() => Math.min(10, uber.value + buff.value.steps / BUFF_STEPS_PER_LEVEL));
 
 let db: ProfileDb | null = null;
 
@@ -212,7 +222,9 @@ export function deleteTemplate(id: string) {
   templates.value = templates.value.filter((t) => t.id !== id);
   unpersist('templates', id);
 }
-export function saveWorkout(w: Workout) {
+/** Every change goes through here, so the saved battery always fits the list. */
+export function saveWorkout(changed: Workout) {
+  const w = recomputeFatigue(changed, exercisesById.value);
   workouts.value = upsertById(workouts.value, w);
   persist('workouts', w);
 }

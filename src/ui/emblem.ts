@@ -1,11 +1,10 @@
 // Geometry and colours of the rank emblems (spec "Rank emblems", design B2).
 // The anchor's muscle sits in a hexagon frame in its rank colour, with an
-// ornament behind the frame that grows per rank. Divisions I and II share one
-// emblem. Everything is drawn in a 128 × 128 box centred on 0,0.
+// ornament behind the frame that grows per rank, every second level. Everything is drawn in a 128 × 128 box centred on 0,0.
 
 import type { OrnamentArt } from './ornaments';
 
-/** Per rank, Bronze to Challenger: [base, shade, light]. Flat paint, no gradients. */
+/** Per rank, lowest first: [base, shade, light]. Flat paint, no gradients. */
 export const RANK_COLOURS: readonly (readonly [string, string, string])[] = [
   ['#a0613d', '#5e3420', '#d4895c'],
   ['#9aa7b3', '#5c6873', '#d5dee6'],
@@ -27,7 +26,7 @@ type Point = [number, number];
 const n2 = (v: number) => +v.toFixed(2);
 
 /** Corners of a hexagon with a point at the top, clockwise from there. */
-function hexPoints(r: number): Point[] {
+export function hexPoints(r: number): Point[] {
   return [0, 60, 120, 180, 240, 300].map((a) => {
     const rad = (a * Math.PI) / 180;
     // "+ 0" turns the -0 of the top and bottom corners into 0.
@@ -63,7 +62,7 @@ function mix(a: string, b: string): string {
 
 /**
  * Ornaments are a step darker than the frame: halfway between base and shade.
- * Challenger's shade is gold, so its ornaments get a darker ice blue instead.
+ * The top rank's shade is gold, so its ornaments get a darker ice blue instead.
  */
 export function ornamentColour(rank: number): string {
   if (rank === 5) return '#5aa9c6';
@@ -84,9 +83,8 @@ const WREATH = 'translate(-51.2,-53) scale(0.2)';
 const place = (cx: number, cy: number, size: number) => `translate(${cx},${cy}) scale(${size / 512}) translate(-256,-256)`;
 
 /**
- * What surrounds the frame: nothing for Bronze, the lower half of the laurel
- * wreath for Silver, the full wreath from Gold on, plus a jewel on top for
- * the three highest ranks.
+ * What surrounds the frame: nothing at first, then the lower half of the laurel
+ * wreath, then the full wreath, plus a jewel on top for the three highest ranks.
  */
 export function ornamentsFor(rank: number): Ornament[] {
   if (rank <= 0) return [];
@@ -99,12 +97,14 @@ export function ornamentsFor(rank: number): Ornament[] {
 }
 
 /**
- * Length of the progress stroke: the fraction inside the current level along
- * the track hexagon, whose perimeter is 6 × its radius.
+ * Length of the progress stroke: how far `level` reaches into the level that is
+ * shown, along the track hexagon, whose perimeter is 6 × its radius. The two
+ * differ on the main level, where the buff can lift the shown level above the
+ * strength.
  */
-export function progressDash(level: number): number {
+export function progressDash(level: number, shown = level): number {
   const perimeter = 6 * TRACK_R;
-  if (level >= 10) return perimeter;
-  const whole = Math.floor(level + 1e-9);
-  return Math.max(0, level - whole) * perimeter;
+  // Level 10 is the end, so it shows the ninth level full, not a tenth one empty.
+  const whole = Math.min(9, Math.floor(shown + 1e-9));
+  return Math.min(1, Math.max(0, level - whole)) * perimeter;
 }

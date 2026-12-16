@@ -1,16 +1,18 @@
-// Plan: the routines (slots, pools, rest times) and the exercise
-// library with its add form. A routine is what the code calls a template: the
-// plan a workout is started from. "Workout" is kept for one finished session.
+// Plan: the routines (slots, pools, rest times), in the order Train shows them,
+// and the exercise library with its add form. A routine is what the code calls a
+// template: what a workout is started from. "Workout" is kept for one finished session.
 
 import { useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
 import { newId } from '../../core/ids';
+import { reordered } from '../../core/order';
 import { MUSCLES, MUSCLE_LABELS } from '../../core/types';
 import { push } from '../../state/nav';
 import { exercises, saveTemplate, sortedTemplates } from '../../state/store';
 import { BodyIcon } from '../BodyIcon';
 import { Screen, Segmented } from '../components';
-import { IconChevron, IconPlus } from '../icons';
+import { DragList } from '../DragList';
+import { IconChevron, IconGrip, IconPlus } from '../icons';
 
 type Mode = 'workouts' | 'exercises';
 let lastMode: Mode = 'workouts';
@@ -47,20 +49,26 @@ function TemplateList() {
     <div>
       {/* Adding comes first, so it stays in reach however long the list gets. */}
       <div class="pad" style={{ marginTop: 8 }}>
-        <button class="btn ghost block" onClick={create}>
+        <button class="btn block" onClick={create}>
           <IconPlus size={18} /> New routine
         </button>
       </div>
       <div class="list" style={{ marginTop: 8 }}>
-        {list.map((t) => (
-          <button key={t.id} class="list-row" onClick={() => push({ kind: 'templateEditor', id: t.id })}>
-            <div class="grow">
-              <div class="name">{t.name}</div>
-              <div class="sub">{t.slots.length} slots</div>
+        <DragList
+          items={list}
+          keyOf={(t) => t.id}
+          onReorder={(from, to) => reordered(list, from, to).forEach(saveTemplate)}
+          handleIcon={<IconGrip size={20} />}
+          render={(t, handle, dragging) => (
+            <div class={`slot-card ${dragging ? 'dragging' : ''}`}>
+              {handle}
+              <button class="body open" onClick={() => push({ kind: 'templateEditor', id: t.id })}>
+                <span class="name">{t.name}</span>
+                <IconChevron class="chev" />
+              </button>
             </div>
-            <IconChevron class="chev" />
-          </button>
-        ))}
+          )}
+        />
       </div>
       {list.length === 0 && <div class="empty small">No routines yet. A routine is an ordered list of slots, each with a pool of exercises.</div>}
     </div>
@@ -74,7 +82,7 @@ function Library() {
   return (
     <div>
       <div class="pad" style={{ marginTop: 8 }}>
-        <button class="btn ghost block" onClick={() => push({ kind: 'exerciseEditor' })}>
+        <button class="btn block" onClick={() => push({ kind: 'exerciseEditor' })}>
           <IconPlus size={18} /> New exercise
         </button>
       </div>
@@ -91,7 +99,7 @@ function Library() {
                   <BodyIcon primary={ex.primary} secondary={ex.secondary} size={40} />
                   <div class="grow">
                     <div class="name">{ex.name}</div>
-                    {ex.anchor && <div class="sub accent">Anchor</div>}
+                    {ex.anchor && <div class="sub">Anchor</div>}
                   </div>
                   <IconChevron class="chev" />
                 </button>

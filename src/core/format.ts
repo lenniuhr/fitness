@@ -1,16 +1,23 @@
 // Display helpers. Numbers are the main visual element, so they are kept short:
 // no trailing zeros, one decimal for levels.
 
+import { BUFF_STEPS_PER_LEVEL } from './buff';
+
 export function fmtKg(kg: number): string {
   return String(Math.round(kg * 100) / 100);
 }
 
 /**
- * Levels are cut, not rounded, to one decimal so the number never claims a rank
- * the lifter has not reached: 5.96 shows as "5.9 · Gold II", not "6.0 · Gold II".
+ * Levels are cut, not rounded, to one decimal so the number never claims a level
+ * the lifter has not reached: 5.96 shows as "5.9", not "6.0".
  */
 export function fmtLevel(level: number): string {
   return (Math.floor(level * 10 + 1e-9) / 10).toFixed(1);
+}
+
+/** What the training buff adds to the level: "+0.3". */
+export function fmtBuff(steps: number): string {
+  return `+${steps / BUFF_STEPS_PER_LEVEL}`;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -41,7 +48,19 @@ export function fmtClock(totalSec: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-/** "3 days ago", "today", for the template cards. */
+/**
+ * A typed rest time in seconds: "2:30", or one number. WHY a small number means
+ * minutes: "3" is three minutes to everybody, and nobody rests for 3 seconds.
+ */
+export function parseRest(text: string): number | undefined {
+  const [, min, sec] = /^\s*(\d+):(\d{1,2})\s*$/.exec(text) ?? [];
+  if (min !== undefined) return Number(min) * 60 + Number(sec);
+  const n = parseFloat(text.replace(',', '.'));
+  if (Number.isNaN(n)) return undefined;
+  return Math.round(n < 15 ? n * 60 : n);
+}
+
+/** "3 days ago", "today", for the routines. */
 export function fmtAgo(iso: string, now: Date): string {
   const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOf(now) - startOf(new Date(iso))) / 86400000);

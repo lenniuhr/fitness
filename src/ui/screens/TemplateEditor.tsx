@@ -1,42 +1,34 @@
-// Template editor: name, and per slot the exercise pool and an optional
-// rest time. Changes save as they are made.
+// Routine editor: name, and per slot the exercise pool and an optional rest
+// time. Slots are dragged to reorder and swiped left to remove. Changes save as
+// they are made.
 
 import { useState } from 'preact/hooks';
 import { newId } from '../../core/ids';
 import { fmtClock } from '../../core/format';
+import { moved } from '../../core/order';
 import type { Slot, Template } from '../../core/types';
 import { pop } from '../../state/nav';
-import { deleteTemplate, exercisesById, saveTemplate, settings, sortedTemplates, templates } from '../../state/store';
-import { ConfirmButton, Header, Screen, Stepper } from '../components';
+import { deleteTemplate, exercisesById, saveTemplate, settings, templates } from '../../state/store';
+import { ConfirmButton, Header, RestStepper, Screen, Sheet } from '../components';
 import { DragList } from '../DragList';
 import { ExercisePicker } from '../ExercisePicker';
-import { IconClose, IconGrip, IconPlus, IconUp } from '../icons';
+import { IconClose, IconGrip, IconPlus } from '../icons';
+import { SwipeRow } from '../SwipeRow';
 
 export function TemplateEditor(props: { id: string }) {
   const t = templates.value.find((x) => x.id === props.id);
   const [pickingFor, setPickingFor] = useState<string | null>(null);
+  const [restFor, setRestFor] = useState<string | null>(null);
   if (!t) return <Header back title="Routine" />;
 
   const save = (next: Template) => saveTemplate(next);
   const updateSlot = (slotId: string, patch: Partial<Slot>) => save({ ...t, slots: t.slots.map((s) => (s.id === slotId ? { ...s, ...patch } : s)) });
   const addSlot = () => save({ ...t, slots: [...t.slots, { id: newId(), exerciseIds: [] }] });
-  const moveSlot = (from: number, to: number) => {
-    const slots = [...t.slots];
-    const [s] = slots.splice(from, 1);
-    slots.splice(to, 0, s);
-    save({ ...t, slots });
-  };
-  const moveTemplateUp = () => {
-    // Swap the order value with the template above, so the Train cards follow.
-    const list = sortedTemplates.value;
-    const i = list.findIndex((x) => x.id === t.id);
-    if (i <= 0) return;
-    const above = list[i - 1];
-    saveTemplate({ ...above, order: t.order });
-    saveTemplate({ ...t, order: above.order === t.order ? t.order - 1 : above.order });
-  };
+  const moveSlot = (from: number, to: number) => save({ ...t, slots: moved(t.slots, from, to) });
 
   const pickingSlot = t.slots.find((s) => s.id === pickingFor);
+  const restSlot = t.slots.find((s) => s.id === restFor);
+  const defaultRest = settings.value.defaultRestSec;
   return (
     <Screen back title={t.name}>
       <div class="field">
@@ -49,29 +41,23 @@ export function TemplateEditor(props: { id: string }) {
         keyOf={(s) => s.id}
         onReorder={moveSlot}
         handleIcon={<IconGrip size={20} />}
-        render={(slot, handle, dragging) => {
-          const i = t.slots.indexOf(slot);
-          return (
+        render={(slot, handle, dragging) => (
+          <SwipeRow label={`Remove slot ${t.slots.indexOf(slot) + 1}`} onRemove={() => save({ ...t, slots: t.slots.filter((s) => s.id !== slot.id) })}>
             <div class={`slot-card ${dragging ? 'dragging' : ''}`} style={{ alignItems: 'flex-start' }}>
               {handle}
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div class="body">
                 <div class="row-between">
-                  <span class="tiny muted">SLOT {i + 1}</span>
-                  <button
-                    class="icon-btn danger"
-                    style={{ minWidth: 32, height: 32 }}
-                    aria-label="Delete slot"
-                    onClick={() => save({ ...t, slots: t.slots.filter((s) => s.id !== slot.id) })}
-                  >
-                    <IconClose size={16} />
+                  <span class="small muted">Slot {t.slots.indexOf(slot) + 1}</span>
+                  <button class={`chip num ${slot.restSec === undefined ? 'muted' : ''}`} onClick={() => setRestFor(slot.id)}>
+                    Rest {fmtClock(slot.restSec ?? defaultRest)}
                   </button>
                 </div>
-                <div class="chips" style={{ margin: '4px 0 10px' }}>
+                <div class="chips">
                   {slot.exerciseIds.map((id) => (
-                    <span key={id} class="chip on">
+                    <span key={id} class="chip">
                       {exercisesById.value.get(id)?.name ?? 'Unknown'}
-                      <button class="danger" aria-label="Remove from pool" onClick={() => updateSlot(slot.id, { exerciseIds: slot.exerciseIds.filter((x) => x !== id) })}>
-                        <IconClose size={14} />
+                      <button class="danger" aria-label="Remove from slot" onClick={() => updateSlot(slot.id, { exerciseIds: slot.exerciseIds.filter((x) => x !== id) })}>
+                        <IconClose size={16} />
                       </button>
                     </span>
                   ))}
@@ -79,41 +65,17 @@ export function TemplateEditor(props: { id: string }) {
                     <IconPlus size={14} /> Exercise
                   </button>
                 </div>
-                <div style={{ marginTop: 8 }}>
-                  <div class="tiny muted">REST {slot.restSec === undefined ? `· DEFAULT ${fmtClock(settings.value.defaultRestSec)}` : ''}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ flex: 1 }}>
-                      <Stepper
-                        value={slot.restSec ?? settings.value.defaultRestSec}
-                        step={15}
-                        min={0}
-                        max={900}
-                        decimals={false}
-                        format={fmtClock}
-                        onChange={(v) => updateSlot(slot.id, { restSec: v })}
-                      />
-                    </div>
-                    {slot.restSec !== undefined && (
-                      <button class="btn small ghost" onClick={() => updateSlot(slot.id, { restSec: undefined })}>
-                        Default
-                      </button>
-                    )}
-                  </div>
-                </div>
               </div>
             </div>
-          );
-        }}
+          </SwipeRow>
+        )}
       />
       <div class="pad" style={{ marginTop: 16 }}>
-        <button class="btn ghost block" onClick={addSlot}>
+        <button class="btn block" onClick={addSlot}>
           <IconPlus size={18} /> Add slot
         </button>
       </div>
       <div class="pad stack" style={{ marginTop: 32 }}>
-        <button class="btn ghost block" onClick={moveTemplateUp}>
-          <IconUp size={18} /> Move up on the home screen
-        </button>
         <ConfirmButton
           label="Delete routine"
           confirmLabel="Tap again to delete this routine"
@@ -122,8 +84,23 @@ export function TemplateEditor(props: { id: string }) {
             pop();
           }}
         />
-        <div class="small faint">Deleting a routine keeps every finished workout in History.</div>
+        <div class="small muted">Deleting a routine keeps every finished workout in History.</div>
       </div>
+      {restSlot && (
+        <Sheet title={`Rest in slot ${t.slots.indexOf(restSlot) + 1}`} onClose={() => setRestFor(null)}>
+          <div class="pad stack">
+            <RestStepper value={restSlot.restSec ?? defaultRest} min={0} onChange={(v) => updateSlot(restSlot.id, { restSec: v })} />
+            {restSlot.restSec !== undefined && (
+              <button class="btn block" onClick={() => updateSlot(restSlot.id, { restSec: undefined })}>
+                Use the default ({fmtClock(defaultRest)})
+              </button>
+            )}
+            <button class="btn primary block" onClick={() => setRestFor(null)}>
+              Done
+            </button>
+          </div>
+        </Sheet>
+      )}
       {pickingSlot && (
         <ExercisePicker
           title={`Add to slot ${t.slots.indexOf(pickingSlot) + 1}`}

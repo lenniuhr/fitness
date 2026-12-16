@@ -170,7 +170,7 @@ function DebugSheet(props: { onClose: () => void }) {
           <button key={p.id} class="list-row" onClick={() => switchTo(p.id)}>
             <div class="grow">
               <div class="name" style={{ color: p.id === profileId.value ? 'var(--accent)' : undefined }}>
-                {p.label} <span class="faint small">({p.id})</span>
+                {p.label} <span class="muted small">({p.id})</span>
               </div>
               <div class="sub">{p.about}</div>
             </div>
@@ -179,7 +179,7 @@ function DebugSheet(props: { onClose: () => void }) {
       </div>
       <div class="pad" style={{ marginTop: 8 }}>
         <button
-          class="btn small ghost block"
+          class="btn small block"
           disabled={isMain}
           onClick={() => {
             const id = profileId.value;
@@ -255,7 +255,7 @@ function DebugSheet(props: { onClose: () => void }) {
         <div class="inspect">
           wake lock {wakeLockHeld() ? 'held' : 'not held'} · storage persisted {persisted} · workouts {workouts.value.length}
         </div>
-        <button class="btn small ghost block" onClick={() => setDebugEnabled(false)}>
+        <button class="btn small block" onClick={() => setDebugEnabled(false)}>
           Turn debug off
         </button>
       </div>

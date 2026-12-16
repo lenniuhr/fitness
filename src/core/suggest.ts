@@ -13,7 +13,7 @@ export interface Reference {
   /** When the exercise was done in that session (its first set). */
   at: string;
   bucket: Bucket;
-  /** All sets of that entry in logged order, warmups included and flagged. */
+  /** All sets of that entry in list order, warmups included and flagged. */
   sets: SetLog[];
 }
 
@@ -38,8 +38,7 @@ export function sessionsOf(workouts: Workout[], exerciseId: string, beforeIso: s
       if (e.exerciseId !== exerciseId || workingSets(e.sets).length === 0) continue;
       const at = entryStart(e);
       if (!at || at >= beforeIso) continue;
-      const sets = [...e.sets].sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
-      refs.push({ workoutId: w.id, at, bucket: e.fatigueBucket ?? 'fresh', sets });
+      refs.push({ workoutId: w.id, at, bucket: e.fatigueBucket ?? 'fresh', sets: e.sets });
     }
   }
   return refs.sort((a, b) => (a.at < b.at ? 1 : -1));

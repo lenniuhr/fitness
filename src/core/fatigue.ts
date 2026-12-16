@@ -52,40 +52,34 @@ export function entryStart(entry: Entry): string | undefined {
 }
 
 /**
- * Pre-fatigue score of an entry. For an entry that already has sets, the score
- * is taken at its first set; for one not started yet, at `nowIso`. Earlier
- * exercises are found by the time of their first working set, not by their place
- * in the list, so dragging slots around never changes history.
+ * Pre-fatigue score of an entry, from the exercises above it in the list.
+ * WHY the list and not the time of the sets: the list is the plan the user set
+ * up. Ticking a set late or in another order must not change the battery, nor
+ * the numbers that are suggested because of it.
+ * While the workout runs, every exercise above counts, done or not, so the
+ * battery is right from the start. A finished workout counts only real training.
  */
-export function preFatigue(
-  workout: Workout,
-  entry: Entry,
-  exercise: Exercise,
-  exercisesById: Map<string, Exercise>,
-  nowIso: string,
-): { score: number; bucket: Bucket } {
-  const at = entryStart(entry) ?? nowIso;
+export function preFatigue(workout: Workout, entry: Entry, exercise: Exercise, exercisesById: Map<string, Exercise>): { score: number; bucket: Bucket } {
   const own = muscleVector(exercise);
   let score = 0;
   for (const other of workout.entries) {
+    if (other.id === entry.id) break;
     const ex = other.exerciseId ? exercisesById.get(other.exerciseId) : undefined;
-    if (other.id === entry.id || !ex) continue;
-    if (other.sets.some((s) => !s.warmup && s.loggedAt < at)) score += Math.min(1, dot(own, muscleVector(ex)));
+    if (ex && (!workout.finishedAt || other.sets.some((s) => !s.warmup))) score += Math.min(1, dot(own, muscleVector(ex)));
   }
   return { score, bucket: bucketFor(score) };
 }
 
 /**
- * Recomputes score and bucket for every started entry. Used after editing a
- * workout, because removing a set can change what came before, and on loading,
- * so workouts logged under an older rule follow the current one.
+ * Takes score and bucket of every entry again. Used on every save, because any
+ * change can alter what came before, and on loading, so workouts logged under
+ * an older rule follow the current one.
  */
 export function recomputeFatigue(workout: Workout, exercisesById: Map<string, Exercise>): Workout {
   const entries = workout.entries.map((entry) => {
     const ex = entry.exerciseId ? exercisesById.get(entry.exerciseId) : undefined;
-    const start = entryStart(entry);
-    if (!ex || !start) return { ...entry, fatigueScore: undefined, fatigueBucket: undefined };
-    const { score, bucket } = preFatigue(workout, entry, ex, exercisesById, start);
+    if (!ex) return { ...entry, fatigueScore: undefined, fatigueBucket: undefined };
+    const { score, bucket } = preFatigue(workout, entry, ex, exercisesById);
     return { ...entry, fatigueScore: score, fatigueBucket: bucket };
   });
   return { ...workout, entries };

@@ -41,11 +41,6 @@ export function startRest(durationSec: number) {
   save({ startMs: clock.nowMs(), durationSec, alerted: false });
 }
 
-export function adjustRest(deltaSec: number) {
-  const r = rest.value;
-  if (r) save({ ...r, durationSec: Math.max(0, r.durationSec + deltaSec), alerted: false });
-}
-
 export function stopRest() {
   save(null);
 }

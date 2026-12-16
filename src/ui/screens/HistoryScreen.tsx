@@ -2,8 +2,7 @@
 // ends here too, with the new workout sliding into the list. The history of one
 // exercise is in its details, under Plan.
 
-import { fmtClock, fmtDate } from '../../core/format';
-import { workingSets } from '../../core/suggest';
+import { fmtDate } from '../../core/format';
 import { arrivingWorkoutId, push } from '../../state/nav';
 import { finishedWorkouts } from '../../state/store';
 import { Screen } from '../components';
@@ -28,8 +27,7 @@ function WorkoutList() {
         const m = d.toLocaleString('en', { month: 'long', year: 'numeric' });
         const header = m !== month ? m : null;
         month = m;
-        const sets = w.entries.reduce((n, e) => n + workingSets(e.sets).length, 0);
-        const dur = w.finishedAt ? (Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 1000 : 0;
+        const minutes = Math.round((Date.parse(w.finishedAt ?? w.startedAt) - Date.parse(w.startedAt)) / 60_000);
         return (
           <div key={w.id}>
             {header && <div class="section-label">{header}</div>}
@@ -44,7 +42,7 @@ function WorkoutList() {
                 <div class="grow">
                   <div class="name">{w.name}</div>
                   <div class="sub num">
-                    {fmtDate(w.startedAt)} · {w.entries.length} {w.entries.length === 1 ? 'exercise' : 'exercises'} · {sets} sets · {fmtClock(dur)}
+                    {fmtDate(w.startedAt)} · {minutes} min
                   </div>
                 </div>
                 <IconChevron class="chev" />

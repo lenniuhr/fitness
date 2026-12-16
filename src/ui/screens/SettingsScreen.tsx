@@ -1,9 +1,8 @@
-// Settings: bodyweight log, JSON export and import, default rest
-// time. The Hevy import arrives once the export file is available.
+// Settings: bodyweight log, default rest time, workouts per week, JSON export and import.
 
 import { useRef, useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
-import { fmtAgo, fmtClock, fmtDate, fmtKg } from '../../core/format';
+import { fmtAgo, fmtDate, fmtKg } from '../../core/format';
 import { newId } from '../../core/ids';
 import type { Snapshot } from '../../db/db';
 import { buildExport, exportFileName, parseImport } from '../../db/exportImport';
@@ -21,8 +20,8 @@ import {
   snapshot,
   updateSettings,
 } from '../../state/store';
-import { Screen, Stepper } from '../components';
-import { IconClose } from '../icons';
+import { RestStepper, Screen, Stepper } from '../components';
+import { SwipeRow } from '../SwipeRow';
 
 const APP_VERSION = '0.1.0';
 
@@ -106,29 +105,33 @@ export function SettingsScreen() {
             Log
           </button>
         </div>
-        <div class="small faint" style={{ marginTop: 6 }}>
+        <div class="small muted" style={{ marginTop: 6 }}>
           Used for the strength standards and for pull-ups.
         </div>
       </div>
       <div class="list" style={{ marginTop: 12 }}>
         {log.slice(0, 12).map((b) => (
-          <div key={b.id} class="list-row" style={{ minHeight: 48 }}>
-            <span class="grow num">{fmtDate(b.date, true)}</span>
-            <span class="num" style={{ fontWeight: 600 }}>
-              {fmtKg(b.kg)} kg
-            </span>
-            <button class="icon-btn danger" aria-label="Delete entry" onClick={() => deleteBodyweight(b.id)}>
-              <IconClose size={16} />
-            </button>
-          </div>
+          <SwipeRow key={b.id} label={`Remove ${fmtKg(b.kg)} kg`} onRemove={() => deleteBodyweight(b.id)}>
+            <div class="list-row" style={{ minHeight: 48 }}>
+              <span class="grow num">{fmtDate(b.date, true)}</span>
+              <span class="num" style={{ fontWeight: 600 }}>
+                {fmtKg(b.kg)} kg
+              </span>
+            </div>
+          </SwipeRow>
         ))}
         {log.length === 0 && <div class="empty small">No entries yet.</div>}
       </div>
 
       <div class="section-label">Training</div>
       <div class="field">
-        <label>Default rest time (a slot can override it)</label>
-        <Stepper value={s.defaultRestSec} step={15} min={15} max={900} decimals={false} format={fmtClock} onChange={(v) => updateSettings({ defaultRestSec: v })} />
+        <label>Default rest time (a routine can set its own per slot)</label>
+        <RestStepper value={s.defaultRestSec} min={15} onChange={(v) => updateSettings({ defaultRestSec: v })} />
+      </div>
+      <div class="field">
+        <label>Workouts per week to keep the flame</label>
+        <Stepper value={s.workoutsPerWeek} step={1} min={1} max={7} decimals={false} onChange={(v) => updateSettings({ workoutsPerWeek: v })} />
+        <div class="small muted">Each week with this many workouts adds 0.1 to your level, up to 0.5. A week with fewer takes 0.1 away.</div>
       </div>
 
       <div class="section-label">Data</div>
@@ -147,7 +150,7 @@ export function SettingsScreen() {
         >
           Export JSON
         </button>
-        <button class="btn ghost block" onClick={() => fileRef.current?.click()}>
+        <button class="btn block" onClick={() => fileRef.current?.click()}>
           Import JSON
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={onFile} />
@@ -156,7 +159,7 @@ export function SettingsScreen() {
           <div class="hint quiet" style={{ margin: 0 }}>
             <div style={{ color: 'var(--text)', fontWeight: 600, marginBottom: 6 }}>Replace all data in this profile?</div>
             <div class="small">
-              {pendingImport.name}: {pendingImport.data.workouts.length} workouts, {pendingImport.data.templates.length} plans, {pendingImport.data.exercises.length} exercises,{' '}
+              {pendingImport.name}: {pendingImport.data.workouts.length} workouts, {pendingImport.data.templates.length} routines, {pendingImport.data.exercises.length} exercises,{' '}
               {pendingImport.data.bodyweight.length} bodyweight entries.
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
@@ -170,19 +173,16 @@ export function SettingsScreen() {
               >
                 Replace
               </button>
-              <button class="btn small ghost" onClick={() => setPendingImport(null)}>
+              <button class="btn small" onClick={() => setPendingImport(null)}>
                 Cancel
               </button>
             </div>
           </div>
         )}
-        <button class="btn ghost block" disabled>
-          Hevy import (comes with the Hevy export)
-        </button>
       </div>
 
       {/* The muscle pictures in the rank emblems are adapted from Z-Anatomy, which asks for this credit. */}
-      <div class="pad small faint" style={{ marginTop: 32, textAlign: 'center' }}>
+      <div class="pad small muted" style={{ marginTop: 32, textAlign: 'center' }}>
         Muscle pictures adapted from{' '}
         <a href="https://www.z-anatomy.com" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
           Z-Anatomy
@@ -198,7 +198,7 @@ export function SettingsScreen() {
       </div>
 
       {/* The rank emblem ornaments are CC BY 3.0, which asks for this credit. */}
-      <div class="pad small faint" style={{ marginTop: 8, textAlign: 'center' }}>
+      <div class="pad small muted" style={{ marginTop: 8, textAlign: 'center' }}>
         Wreath, star, diamond and crown by Lorc,{' '}
         <a href="https://game-icons.net" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
           game-icons.net
@@ -209,7 +209,7 @@ export function SettingsScreen() {
         </a>
       </div>
 
-      <div class="pad small faint" style={{ marginTop: 8, textAlign: 'center' }} onClick={onVersionTap}>
+      <div class="pad small muted" style={{ marginTop: 8, textAlign: 'center' }} onClick={onVersionTap}>
         Fitness {APP_VERSION} · profile {profileId.value}
         {debugEnabled.value ? ' · debug on' : ''}
       </div>

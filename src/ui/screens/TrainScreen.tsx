@@ -1,20 +1,19 @@
-// Train (home): über ring, workout templates as large cards with the date each
-// was last done, "Empty workout", the weekly counter and the gear for settings.
+// Train (home): the main level, the routines as large cards with the date each
+// was last done, "Empty workout" and the gear for settings.
 // No automatic "next workout" suggestion, on purpose.
 
-import { fmtAgo } from '../../core/format';
-import { workoutsThisWeek } from '../../core/week';
+import { fmtAgo, fmtLevel } from '../../core/format';
 import type { Template } from '../../core/types';
 import { openWorkout, push } from '../../state/nav';
-import { activeWorkout, finishedWorkouts, nowMin, sortedTemplates, uber, workouts } from '../../state/store';
+import { activeWorkout, finishedWorkouts, buff, level, nowMin, settings, sortedTemplates, uber } from '../../state/store';
 import { startWorkout } from '../../state/workout';
 import { Screen } from '../components';
+import { LevelEmblem } from '../LevelEmblems';
 import { IconChevron, IconGear, IconPlus } from '../icons';
-import { Ring } from '../Ring';
 
 export function TrainScreen() {
   const now = new Date(nowMin.value);
-  const done = workoutsThisWeek(workouts.value, now);
+  const goal = settings.value.workoutsPerWeek;
   const lastDone = new Map<string, string>();
   for (const w of finishedWorkouts.value) if (w.templateId && !lastDone.has(w.templateId)) lastDone.set(w.templateId, w.startedAt);
 
@@ -34,13 +33,13 @@ export function TrainScreen() {
         </button>
       }
     >
-      <div class="ring-wrap">
-        <button onClick={() => push({ kind: 'anchors' })} aria-label="Strength levels">
-          <Ring level={uber.value} />
+      <div class="level-wrap">
+        <button
+          onClick={() => push({ kind: 'anchors' })}
+          aria-label={`Level ${fmtLevel(level.value)}, ${buff.value.done} of ${goal} workouts this week, show all strength levels`}
+        >
+          <LevelEmblem level={level.value} strength={uber.value} buff={buff.value} goal={goal} />
         </button>
-      </div>
-      <div class="week-counter">
-        <b class="num">{done}</b> {done === 1 ? 'workout' : 'workouts'} this week
       </div>
 
       <div class="section-label">Routines</div>
@@ -54,8 +53,6 @@ export function TrainScreen() {
                 <div class="name">{t.name}</div>
                 <div class="small muted">
                   {running ? <span class="accent">Running now</span> : last ? `Last done ${fmtAgo(last, now)}` : 'Not done yet'}
-                  {' · '}
-                  {t.slots.length} slots
                 </div>
               </div>
               <IconChevron class="chev" />
@@ -74,7 +71,7 @@ export function TrainScreen() {
             Resume workout
           </button>
         ) : (
-          <button class="btn ghost block" onClick={() => start()} disabled={!!activeWorkout.value}>
+          <button class="btn block" onClick={() => start()} disabled={!!activeWorkout.value}>
             <IconPlus size={18} /> Empty workout
           </button>
         )}

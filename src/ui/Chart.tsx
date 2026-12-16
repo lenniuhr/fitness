@@ -50,16 +50,16 @@ export function LineChart(props: { points: ChartPoint[]; unit: string }) {
       {grid.map((g) => (
         <g key={g}>
           <line x1={PAD.l} x2={W - PAD.r} y1={y(g)} y2={y(g)} stroke="var(--line)" stroke-width={1} />
-          <text x={PAD.l - 6} y={y(g) + 4} text-anchor="end" font-size="10" fill="var(--faint)" class="num">
+          <text x={PAD.l - 6} y={y(g) + 4} text-anchor="end" font-size="10" fill="var(--muted)" class="num">
             {Math.round(g)}
           </text>
         </g>
       ))}
-      <text x={PAD.l} y={H - 6} font-size="10" fill="var(--faint)">
+      <text x={PAD.l} y={H - 6} font-size="10" fill="var(--muted)">
         {fmtShortDate(new Date(t0).toISOString())}
       </text>
       {t1 !== t0 && (
-        <text x={W - PAD.r} y={H - 6} font-size="10" fill="var(--faint)" text-anchor="end">
+        <text x={W - PAD.r} y={H - 6} font-size="10" fill="var(--muted)" text-anchor="end">
           {fmtShortDate(new Date(t1).toISOString())}
         </text>
       )}

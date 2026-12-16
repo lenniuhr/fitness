@@ -1,13 +1,14 @@
 // The main level as a wheel: one wedge per anchor lift, ten rings from the
-// middle outwards, one ring per level. The average sits in the centre, so the
-// wheel shows at a glance what it is made of and which muscle holds it back,
-// without a sentence explaining it. The ring being worked on fills along its arc.
+// middle outwards, one ring per level. The level sits in the centre, with the
+// training buff under it, so the wheel shows at a glance what it is made of and
+// which muscle holds it back, without a sentence explaining it. The ring being worked on fills along its arc.
 
-import { fmtLevel } from '../core/format';
-import { rankName, type AnchorStatus } from '../core/levels';
-import type { AnchorId } from '../core/types';
+import type { Buff } from '../core/buff';
+import { fmtBuff, fmtLevel } from '../core/format';
+import { ANCHOR_LABELS, type AnchorStatus } from '../core/levels';
+import { Flame } from './Flame';
 
-const W = 382;
+const W = 400;
 const H = 300;
 const CX = W / 2;
 const CY = H / 2;
@@ -19,26 +20,15 @@ const LABEL_R = HOLE + 10 * PITCH + 10;
 /** Space between two wedges in px, constant at every radius so the gaps run parallel. */
 const GAP = 5;
 
-/** Shorter than ANCHOR_LABELS, because the side labels have about 60 px. */
-const SHORT: Record<AnchorId, string> = {
-  chest: 'Chest',
-  lats: 'Lats',
-  upperBack: 'Upper back',
-  shoulders: 'Shoulders',
-  quads: 'Quads',
-  hamstrings: 'Hams',
-  biceps: 'Biceps',
-  triceps: 'Triceps',
-};
-
 /** Angles run clockwise from the top. */
 const point = (r: number, a: number) => `${(CX + r * Math.sin(a)).toFixed(2)},${(CY - r * Math.cos(a)).toFixed(2)}`;
 const arc = (r: number, from: number, to: number) => `M${point(r, from)} A${r},${r} 0 0 1 ${point(r, to)}`;
 
-export function LevelWheel(props: { level: number; anchors: AnchorStatus[] }) {
+export function LevelWheel(props: { level: number; buff: Buff; goal: number; anchors: AnchorStatus[] }) {
+  const buffed = props.buff.steps > 0;
   const step = (2 * Math.PI) / props.anchors.length;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} class="level-wheel" role="img" aria-label={`Level ${fmtLevel(props.level)}, ${rankName(props.level)}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} class="level-wheel" role="img" aria-label={`Level ${fmtLevel(props.level)}`}>
       {props.anchors.map((s, n) => {
         // Half a step of offset puts four wedges on each side, so no label sits
         // at the very left or right where the space is smallest.
@@ -65,17 +55,22 @@ export function LevelWheel(props: { level: number; anchors: AnchorStatus[] }) {
               );
             })}
             <text x={point(LABEL_R, mid).split(',')[0]} y={point(LABEL_R, mid).split(',')[1]} text-anchor={right ? 'start' : 'end'} dominant-baseline="middle" class="wheel-label">
-              {SHORT[s.anchor]}
+              {ANCHOR_LABELS[s.anchor]}
             </text>
           </g>
         );
       })}
-      <text x={CX} y={CY + 6} text-anchor="middle" class="wheel-level num">
+      <text x={CX} y={CY + (buffed ? 8 : 14)} text-anchor="middle" class="wheel-level num">
         {fmtLevel(props.level)}
       </text>
-      <text x={CX} y={CY + 25} text-anchor="middle" class="wheel-tier">
-        {rankName(props.level)}
-      </text>
+      {buffed && (
+        <g>
+          <Flame x={CX - 14} y={CY + 24} scale={0.95} lit={props.buff.done >= props.goal} />
+          <text x={CX - 6} y={CY + 28.5} class="wheel-buff num">
+            {fmtBuff(props.buff.steps)}
+          </text>
+        </g>
+      )}
     </svg>
   );
 }

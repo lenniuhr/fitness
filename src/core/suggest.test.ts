@@ -50,6 +50,15 @@ describe('last time', () => {
   });
 });
 
+describe('order of sets', () => {
+  it('is the order in the list, not the order they were ticked in', () => {
+    const w = workout('mon', '2026-12-01', 'fresh', [[80, 11], [80, 9]]);
+    // The first set was unticked and ticked again after the second one.
+    w.entries[0].sets[0].loggedAt = '2026-12-01T17:30:00.000Z';
+    expect(sessionsOf([w], 'bench', '2026-12-08T00:00:00.000Z')[0].sets.map((x) => x.reps)).toEqual([11, 9]);
+  });
+});
+
 describe('prefill', () => {
   it('copies last time including warmups, so repeating costs one tap per set', () => {
     const rows = prefillRows(basisOf(findLastTimes(history, 'bench', 'fresh', '2026-12-08T00:00:00.000Z')));

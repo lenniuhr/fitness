@@ -1,19 +1,20 @@
 // The running workout as a full-screen layer, all on one level: every slot is a
 // card with its exercise choice and set rows, so picking, ticking and adding
 // sets never opens another screen. "Reorder" collapses the cards into short
-// draggable rows, "+" adds exercises outside the plan, the rest timer sits at
+// draggable rows, "+" adds exercises outside the routine, the rest timer sits at
 // the bottom and "Finish" at the top. Shrinking the layer leaves a bar above
 // the tabs, like a music player.
 
 import { useEffect, useState } from 'preact/hooks';
 import { fmtClock, fmtSet } from '../../core/format';
-import { MUSCLE_LABELS, type Entry, type Workout } from '../../core/types';
+import { MUSCLE_LABELS, type Entry } from '../../core/types';
 import { openWorkout, showFinished, workoutOpen } from '../../state/nav';
 import { remainingSec, rest } from '../../state/rest';
+import { nextRow, openSets } from '../../state/setRows';
 import { activeWorkout, exercisesById, nowSec } from '../../state/store';
 import { addEntry, discardWorkout, finishWorkout, moveEntry } from '../../state/workout';
 import { BodyIcon } from '../BodyIcon';
-import { ConfirmButton, Screen } from '../components';
+import { ConfirmButton, Screen, Sheet } from '../components';
 import { DragList } from '../DragList';
 import { ExercisePicker } from '../ExercisePicker';
 import { IconDown, IconGrip, IconOpen, IconPlus, IconTrash } from '../icons';
@@ -30,24 +31,6 @@ export function WorkoutLayer() {
   );
 }
 
-/**
- * The entry being worked on: the one holding the most recently logged set,
- * else the first entry with a chosen exercise. Reopening the workout scrolls here.
- */
-function activeEntryId(w: Workout): string | undefined {
-  let id: string | undefined;
-  let latest = '';
-  for (const e of w.entries) {
-    for (const s of e.sets) {
-      if (s.loggedAt > latest) {
-        latest = s.loggedAt;
-        id = e.id;
-      }
-    }
-  }
-  return id ?? w.entries.find((e) => e.exerciseId)?.id;
-}
-
 function scrollToEntry(entryId: string, smooth: boolean) {
   // After a render: the card may only exist once the state change has painted.
   requestAnimationFrame(() => {
@@ -59,14 +42,16 @@ function WorkoutList() {
   const w = activeWorkout.value!;
   const [picking, setPicking] = useState(false);
   const [reordering, setReordering] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const elapsed = (nowSec.value - Date.parse(w.startedAt)) / 1000;
   const anySets = w.entries.some((e) => e.sets.length > 0);
-  const activeId = activeEntryId(w);
+  const next = nextRow(w);
+  const open = openSets(w);
 
   // Reopening the workout from the bar lands on the card being worked on,
   // not on the top of a long list.
   useEffect(() => {
-    if (activeId && activeId !== w.entries[0]?.id) scrollToEntry(activeId, false);
+    if (next && next.entryId !== w.entries[0]?.id) scrollToEntry(next.entryId, false);
   }, []);
 
   const finish = () => {
@@ -93,7 +78,7 @@ function WorkoutList() {
         </span>
       }
       right={
-        <button class="text-btn" onClick={finish}>
+        <button class="text-btn" onClick={() => (open ? setFinishing(true) : finish())}>
           Finish
         </button>
       }
@@ -109,7 +94,7 @@ function WorkoutList() {
           render={(entry, handle, dragging) => <SlotRow entry={entry} handle={handle} dragging={dragging} />}
         />
       ) : (
-        w.entries.map((entry) => <EntryCard key={entry.id} entry={entry} workout={w} />)
+        w.entries.map((entry) => <EntryCard key={entry.id} entry={entry} workout={w} nextKey={next?.entryId === entry.id ? next.key : undefined} />)
       )}
       {w.entries.length === 0 && <div class="empty">Add the first exercise.</div>}
       <div class="pad" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
@@ -119,11 +104,11 @@ function WorkoutList() {
           </button>
         ) : (
           <>
-            <button class="btn ghost" style={{ flex: 1 }} onClick={() => setPicking(true)}>
+            <button class="btn" style={{ flex: 1 }} onClick={() => setPicking(true)}>
               <IconPlus size={18} /> Add exercise
             </button>
             {w.entries.length > 1 && (
-              <button class="btn ghost" style={{ flex: 1 }} onClick={startReorder}>
+              <button class="btn" style={{ flex: 1 }} onClick={startReorder}>
                 <IconGrip size={18} /> Reorder
               </button>
             )}
@@ -140,6 +125,19 @@ function WorkoutList() {
             </button>
           )}
         </div>
+      )}
+      {finishing && (
+        <Sheet title={open === 1 ? '1 set is not ticked' : `${open} sets are not ticked`} onClose={() => setFinishing(false)}>
+          <div class="pad stack">
+            <div class="muted">{anySets ? 'Only ticked sets are saved.' : 'Without a ticked set, this workout is not saved.'}</div>
+            <button class="btn primary block" onClick={finish}>
+              Finish workout
+            </button>
+            <button class="btn block" onClick={() => setFinishing(false)}>
+              Keep going
+            </button>
+          </div>
+        </Sheet>
       )}
       {picking && (
         <ExercisePicker
@@ -207,7 +205,7 @@ export function WorkoutBar() {
     return (
       <div class="workout-bar">
         <span style={{ flex: 1, minWidth: 0, paddingLeft: 16, fontWeight: 600 }}>Delete this workout?</span>
-        <button class="btn small ghost" onClick={() => setAsking(false)}>
+        <button class="btn small" onClick={() => setAsking(false)}>
           Keep
         </button>
         <button

@@ -2,7 +2,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { fmtKg } from '../core/format';
+import { fmtClock, fmtKg, parseRest } from '../core/format';
 import { IconBack } from './icons';
 import { pop } from '../state/nav';
 
@@ -117,8 +117,9 @@ export function NumberField(props: { value: number; unit?: string; label: string
 }
 
 /**
- * A big tabular number between − and +, for plan and app settings. Tapping the
- * number opens the keyboard for odd values.
+ * A big tabular number between − and +, for routine and app settings. Tapping
+ * the number opens the keyboard for odd values. Like in NumberField, every
+ * keystroke counts, so a button tapped right after typing sees the new number.
  */
 export function Stepper(props: {
   value: number;
@@ -129,22 +130,26 @@ export function Stepper(props: {
   decimals?: boolean;
   onChange: (v: number) => void;
   format?: (v: number) => string;
+  /** Reads what was typed; a plain number by default. */
+  parse?: (text: string) => number | undefined;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState<string | null>(null);
+  const before = useRef(props.value);
   const inputRef = useRef<HTMLInputElement>(null);
+  const editing = draft !== null;
   const clamp = (v: number) => Math.min(props.max ?? Infinity, Math.max(props.min ?? -Infinity, v));
   // Round to the step grid so 2.5 kg steps never drift into 77.49999.
-  const round = (v: number) => Math.round(v * 100) / 100;
+  const round = (v: number) => (props.decimals === false ? Math.round(v) : Math.round(v * 100) / 100);
+  const parse = props.parse ?? ((text: string) => parseFloat(text.replace(',', '.')));
 
   useEffect(() => {
     if (editing) inputRef.current?.select();
   }, [editing]);
 
-  const commit = () => {
-    const parsed = parseFloat(draft.replace(',', '.'));
-    if (!Number.isNaN(parsed)) props.onChange(clamp(round(props.decimals === false ? Math.round(parsed) : parsed)));
-    setEditing(false);
+  const onInput = (text: string) => {
+    setDraft(text);
+    const parsed = parse(text);
+    props.onChange(parsed === undefined || Number.isNaN(parsed) ? before.current : clamp(round(parsed)));
   };
 
   const shown = props.format ? props.format(props.value) : fmtKg(props.value);
@@ -159,19 +164,18 @@ export function Stepper(props: {
           class="value num"
           inputMode={props.decimals === false ? 'numeric' : 'decimal'}
           value={draft}
-          onInput={(e) => setDraft((e.target as HTMLInputElement).value)}
-          onBlur={commit}
+          onInput={(e) => onInput((e.target as HTMLInputElement).value)}
+          onBlur={() => setDraft(null)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') commit();
-            if (e.key === 'Escape') setEditing(false);
+            if (e.key === 'Enter') inputRef.current?.blur();
           }}
         />
       ) : (
         <button
           class="value num"
           onClick={() => {
-            setDraft(String(props.value));
-            setEditing(true);
+            before.current = props.value;
+            setDraft(shown);
           }}
         >
           {shown}
@@ -183,6 +187,11 @@ export function Stepper(props: {
       </button>
     </div>
   );
+}
+
+/** The stepper for a rest time. */
+export function RestStepper(props: { value: number; min: number; onChange: (sec: number) => void }) {
+  return <Stepper value={props.value} step={15} min={props.min} max={900} format={fmtClock} parse={parseRest} onChange={props.onChange} />;
 }
 
 export function Sheet(props: { title?: string; onClose: () => void; children: ComponentChildren }) {
