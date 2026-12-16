@@ -7,31 +7,18 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0b0b0f;
-  --surface: #131318;
-  --surface-2: #1b1b22;
-  --line: #24242c;
+  /* The accent, the greys and the red come from the palette chosen in Settings:
+     src/ui/palettes.ts sets --accent, --accent-soft, --accent-row, --accent-mid,
+     --accent-ink, --buff, --danger, --bg, --surface, --surface-2, --line,
+     --muted and --ctl. */
   --text: #f2f2f5;
-  --muted: #8d8d99;
   /* Decoration only, too dark for text. */
   --faint: #55555f;
-  /* Outline of an empty check. */
-  --ctl: #686870;
-  /* The accent: a saturated neon magenta, the ring colour. Picked during the
-     build (spec open item); change it here and in the app icon. */
-  --accent: #ff2e88;
-  --accent-soft: rgba(255, 46, 136, 0.14);
-  /* The part of the level that comes from regular training, not from strength. */
-  --buff: #ffd3e4;
-  --accent-mid: rgba(255, 46, 136, 0.5);
-  /* A ticked set: its check, and the same colour as a tint over the whole row. */
-  --done: #2fbf71;
-  --done-soft: rgba(47, 191, 113, 0.24);
-  --danger: #ff5a5f;
   --tabbar-h: 56px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--bg);
+  /* The fallback shows for the moment before the script has set the palette. */
+  background: var(--bg, #0b0b0d);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   font-size: 16px;
@@ -47,7 +34,7 @@
 html,
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--bg, #0b0b0d);
   overscroll-behavior-y: none;
 }
 
@@ -738,7 +725,7 @@ button.list-row:active {
   transition: background-color 0.2s ease;
 }
 .set-row.logged {
-  background: var(--done-soft);
+  background: var(--accent-row);
 }
 .set-row.logged .set-no {
   background: none;
@@ -754,7 +741,7 @@ button.list-row:active {
   box-shadow: inset 3px 0 var(--accent);
 }
 
-/* An empty circle is open, a filled one is done. The accent is the one to do next. */
+/* An empty circle is open, a filled one is done. An outline in the accent is the one to do next. */
 .check {
   width: 44px;
   height: 44px;
@@ -768,9 +755,9 @@ button.list-row:active {
   border-color: var(--accent);
 }
 .check.on {
-  border-color: var(--done);
-  background: var(--done);
-  color: #06140c;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 /* Only right after the tap, not for sets that were already ticked when the
    workout opens. It stands in for a vibration, which iPhones do not offer to web apps. */
@@ -920,6 +907,31 @@ button.list-row:active {
 .search {
   margin: 8px 16px;
   width: calc(100% - 32px);
+}
+
+/* ---------- colour choice ---------- */
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+}
+.swatches button {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  border: 2px solid transparent;
+}
+.swatches button.on {
+  border-color: var(--text);
+}
+.swatches span {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
 }
 
 /* ---------- bottom sheet ---------- */

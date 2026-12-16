@@ -2,7 +2,7 @@
 // and the running workout as a full-screen layer on top.
 
 import { useEffect } from 'preact/hooks';
-import { MAIN_PROFILE, debugEnabled, errorMessage, initialProfile, loadProfile, profileId, ready, reportError } from './state/store';
+import { MAIN_PROFILE, debugEnabled, errorMessage, initialProfile, loadProfile, profileId, ready, reportError, settings } from './state/store';
 import { selectTab, stacks, tab, type View } from './state/nav';
 import { startWakeLockManager } from './state/wakeLock';
 import { IconHistory, IconPlan, IconTrain } from './ui/icons';
@@ -18,6 +18,7 @@ import { SettingsScreen } from './ui/screens/SettingsScreen';
 import { WorkoutBar, WorkoutLayer } from './ui/workout/WorkoutView';
 import { RestWatcher } from './ui/workout/RestBar';
 import { DebugPanel } from './debug/DebugPanel';
+import { applyPalette, paletteReady } from './ui/palettes';
 
 startWakeLockManager();
 
@@ -57,13 +58,17 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (ready.value) applyPalette(settings.value.palette).catch(reportError);
+  }, [ready.value, settings.value.palette]);
+
+  useEffect(() => {
     if (!errorMessage.value) return;
     const t = setTimeout(() => (errorMessage.value = null), 5000);
     return () => clearTimeout(t);
   }, [errorMessage.value]);
 
   // A failed profile load must not look like an endless spinner: show the error.
-  if (!ready.value) return <div class="empty">{errorMessage.value ? `Could not open the data: ${errorMessage.value}` : 'Loading…'}</div>;
+  if (!ready.value || !paletteReady.value) return <div class="empty">{errorMessage.value ? `Could not open the data: ${errorMessage.value}` : 'Loading…'}</div>;
 
   const stack = stacks.value[tab.value];
   const top = stack[stack.length - 1];

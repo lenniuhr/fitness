@@ -5,7 +5,7 @@
 // timestamps as ISO strings and weights as plain kg numbers, and keeps each
 // logged exercise's raw fatigue score and bucket. Everything runs offline.
 
-import { DEFAULT_SETTINGS, LOAD_TYPES, MUSCLES, type Settings } from '../core/types';
+import { DEFAULT_SETTINGS, LOAD_TYPES, MUSCLES, PALETTE_IDS, type Settings } from '../core/types';
 import { RECORD_STORES, type RecordStore, type Snapshot } from './db';
 
 export const EXPORT_FORMAT = 'fitness-export';
@@ -57,6 +57,7 @@ function readSettings(raw: Partial<Settings> | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...raw };
   if (!isNumber(s.defaultRestSec)) s.defaultRestSec = DEFAULT_SETTINGS.defaultRestSec;
   if (!Number.isInteger(s.workoutsPerWeek) || s.workoutsPerWeek < 1 || s.workoutsPerWeek > 7) s.workoutsPerWeek = DEFAULT_SETTINGS.workoutsPerWeek;
+  if (!isOneOf(s.palette, PALETTE_IDS)) s.palette = DEFAULT_SETTINGS.palette;
   return s;
 }
 

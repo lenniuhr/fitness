@@ -1,9 +1,10 @@
-// Settings: bodyweight log, default rest time, workouts per week, JSON export and import.
+// Settings: bodyweight log, default rest time, workouts per week, colour, JSON export and import.
 
 import { useRef, useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
 import { fmtAgo, fmtDate, fmtKg } from '../../core/format';
 import { newId } from '../../core/ids';
+import { PALETTE_IDS } from '../../core/types';
 import type { Snapshot } from '../../db/db';
 import { buildExport, exportFileName, parseImport } from '../../db/exportImport';
 import {
@@ -21,6 +22,7 @@ import {
   updateSettings,
 } from '../../state/store';
 import { RestStepper, Screen, Stepper } from '../components';
+import { PALETTES } from '../palettes';
 import { SwipeRow } from '../SwipeRow';
 
 const APP_VERSION = '0.1.0';
@@ -132,6 +134,18 @@ export function SettingsScreen() {
         <label>Workouts per week to keep the flame</label>
         <Stepper value={s.workoutsPerWeek} step={1} min={1} max={7} decimals={false} onChange={(v) => updateSettings({ workoutsPerWeek: v })} />
         <div class="small muted">Each week with this many workouts adds 0.1 to your level, up to 0.5. A week with fewer takes 0.1 away.</div>
+      </div>
+
+      <div class="section-label">Look</div>
+      <div class="field">
+        <div class="label">Colour: {PALETTES[s.palette].name}</div>
+        <div class="swatches">
+          {PALETTE_IDS.map((id) => (
+            <button key={id} class={id === s.palette ? 'on' : ''} onClick={() => updateSettings({ palette: id })} aria-label={PALETTES[id].name} aria-pressed={id === s.palette}>
+              <span style={{ background: PALETTES[id].accent }} />
+            </button>
+          ))}
+        </div>
       </div>
 
       <div class="section-label">Data</div>

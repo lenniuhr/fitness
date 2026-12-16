@@ -1,6 +1,6 @@
 // The level emblems: a hexagon frame in the metal of the rank, an ornament
 // behind it that grows per rank, and the progress inside the current level as a
-// pink line. Around a muscle for the eight anchors, around the number for the
+// line in the accent colour. Around a muscle for the eight anchors, around the number for the
 // main level, with the training buff in a badge below. The ranks have no names on screen: emblem and number say it all.
 
 import { useId } from 'preact/hooks';
@@ -12,6 +12,7 @@ import { anchorIcon } from './anchorIcons';
 import { CUT, FRAME_R, RANK_COLOURS, TRACK_R, hexPath, hexPoints, ornamentColour, ornamentsFor, progressDash, softHexPath } from './emblem';
 import { Flame } from './Flame';
 import { ORNAMENT_PATHS } from './ornaments';
+import { inAccent } from './tint';
 
 /** Circumradius of the dark field inside the frame. */
 const FIELD_R = 38.4;
@@ -40,7 +41,7 @@ function Ornaments(props: { rank: number }) {
   );
 }
 
-/** Pink is strength; `shown` adds the light end that comes from the buff. */
+/** The accent is strength; `shown` adds the light end that comes from the buff. */
 function Progress(props: { level: number; shown?: number; width: number }) {
   const shown = props.shown ?? props.level;
   const line = (dash: number, colour: string) =>
@@ -69,7 +70,7 @@ export function AnchorEmblem(props: { anchor: AnchorId; level: number; size?: nu
       <clipPath id={id}>
         <path d={hexPath(32)} />
       </clipPath>
-      <image href={anchorIcon(props.anchor, props.level)} x={-30} y={-30} width={60} height={60} clip-path={`url(#${id})`} />
+      <image href={inAccent(anchorIcon(props.anchor, props.level))} x={-30} y={-30} width={60} height={60} clip-path={`url(#${id})`} />
       <Progress level={props.level} width={3.4} />
     </svg>
   );

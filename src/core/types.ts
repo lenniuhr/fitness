@@ -145,10 +145,15 @@ export interface BodyweightEntry {
   kg: number;
 }
 
+/** The colours to choose from; src/ui/palettes.ts says what each one looks like. */
+export const PALETTE_IDS = ['green', 'blue', 'volt', 'orange', 'violet', 'white', 'magenta'] as const;
+export type PaletteId = (typeof PALETTE_IDS)[number];
+
 export interface Settings {
   defaultRestSec: number;
   /** How many workouts a week needs to feed the training buff, 1 to 7. */
   workoutsPerWeek: number;
+  palette: PaletteId;
   /** When the last JSON export was made, shown in Settings as a nudge to back up. */
   lastExportAt?: string;
 }
@@ -156,4 +161,5 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   defaultRestSec: 120,
   workoutsPerWeek: 3,
+  palette: 'green',
 };

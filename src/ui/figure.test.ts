@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MUSCLES } from '../core/types';
 import { FIGURE_HEIGHT, FIGURE_WIDTH, figureFor } from './figure';
+import { repaint } from './tint';
 
 const inside = (inner: number[], outer: number[]) =>
   inner[0] >= outer[0] && inner[1] >= outer[1] && inner[0] + inner[2] <= outer[0] + outer[2] && inner[1] + inner[3] <= outer[1] + outer[3];
@@ -51,5 +52,25 @@ describe('exercise figure', () => {
     expect(withFar).toBeGreaterThanOrEqual(alone);
     expect(withFar).toBeLessThanOrEqual(Math.ceil(alone * 1.5)); // crops are whole pixels
     expect(withFar).toBeLessThan(FIGURE_HEIGHT);
+  });
+});
+
+describe('pictures in the chosen colour', () => {
+  const paint = (rgba: number[], colour: string) => [...repaint(new Uint8ClampedArray(rgba), colour)];
+
+  it('turns the painted magenta into exactly that colour', () => {
+    expect(paint([255, 46, 136, 255], '#4c9dff')).toEqual([0x4c, 0x9d, 0xff, 255]);
+    expect(paint([255, 46, 136, 255], '#ff2e88')).toEqual([255, 46, 136, 255]);
+  });
+
+  it('keeps the shade of a muscle darker than its light', () => {
+    const [, light] = paint([0xff, 0x47, 0x97, 255], '#34d17b');
+    const [, shade] = paint([0xc8, 0x1c, 0x6a, 255], '#34d17b');
+    expect(shade).toBeLessThan(light);
+  });
+
+  it('leaves the body, the lines and empty pixels alone', () => {
+    const rest = [0x44, 0x46, 0x50, 255, 0x0b, 0x0b, 0x0f, 255, 0, 0, 0, 0];
+    expect(paint(rest, '#34d17b')).toEqual(rest);
   });
 });
