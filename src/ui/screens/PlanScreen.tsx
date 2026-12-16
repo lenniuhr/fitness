@@ -1,4 +1,4 @@
-// Plan: the routines (slots, pools, rep ranges, rest times) and the exercise
+// Plan: the routines (slots, pools, rest times) and the exercise
 // library with its add form. A routine is what the code calls a template: the
 // plan a workout is started from. "Workout" is kept for one finished session.
 
@@ -89,7 +89,7 @@ function Library() {
             <div class="list">
               {items.map((ex) => (
                 <button key={ex.id} class="list-row" onClick={() => push({ kind: 'exerciseDetail', id: ex.id })}>
-                  <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={40} />
+                  <BodyIcon primary={ex.primary} secondary={ex.secondary} size={40} />
                   <div class="grow">
                     <div class="name">{ex.name}</div>
                     {ex.anchor && <div class="sub accent">Anchor</div>}

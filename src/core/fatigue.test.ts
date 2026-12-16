@@ -15,7 +15,7 @@ function sets(n: number, startMinute: number, warmup = false): SetLog[] {
   }));
 }
 function entry(id: string, exerciseId: string, s: SetLog[]): Entry {
-  return { id, exerciseId, pool: [exerciseId], repMin: 8, repMax: 12, sets: s };
+  return { id, exerciseId, pool: [exerciseId], sets: s };
 }
 
 const row = ex('row', 'upperBack', ['lats', 'biceps']);

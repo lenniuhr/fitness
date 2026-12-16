@@ -6,7 +6,7 @@ import { fmtAgo } from '../../core/format';
 import { workoutsThisWeek } from '../../core/week';
 import type { Template } from '../../core/types';
 import { openWorkout, push } from '../../state/nav';
-import { activeWorkout, finishedWorkouts, nowMin, settings, sortedTemplates, uber, workouts } from '../../state/store';
+import { activeWorkout, finishedWorkouts, nowMin, sortedTemplates, uber, workouts } from '../../state/store';
 import { startWorkout } from '../../state/workout';
 import { Header } from '../components';
 import { IconChevron, IconGear, IconPlus } from '../icons';
@@ -41,7 +41,7 @@ export function TrainScreen() {
         </button>
       </div>
       <div class="week-counter">
-        <b class="num">{done}</b> of <span class="num">{settings.value.weeklyTarget}</span> this week
+        <b class="num">{done}</b> {done === 1 ? 'workout' : 'workouts'} this week
       </div>
 
       <div class="section-label">Routines</div>

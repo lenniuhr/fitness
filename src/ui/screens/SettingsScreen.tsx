@@ -1,5 +1,5 @@
-// Settings: bodyweight log, JSON export and import, default rest time, weekly
-// target. The Hevy import arrives once the export file is available.
+// Settings: bodyweight log, JSON export and import, default rest
+// time. The Hevy import arrives once the export file is available.
 
 import { useRef, useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
@@ -130,10 +130,6 @@ export function SettingsScreen() {
       <div class="field">
         <label>Default rest time (a slot can override it)</label>
         <Stepper value={s.defaultRestSec} step={15} min={15} max={900} decimals={false} format={fmtClock} onChange={(v) => updateSettings({ defaultRestSec: v })} />
-      </div>
-      <div class="field">
-        <label>Weekly target</label>
-        <Stepper value={s.weeklyTarget} step={1} min={1} max={14} decimals={false} format={(v) => `${v} workouts`} onChange={(v) => updateSettings({ weeklyTarget: v })} />
       </div>
 
       <div class="section-label">Data</div>

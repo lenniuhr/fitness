@@ -19,8 +19,8 @@ export const MOCK_PROFILES = [
 
 export type MockProfileId = (typeof MOCK_PROFILES)[number]['id'];
 
-function slot(id: string, exerciseIds: string[], repMin: number, repMax: number, restSec?: number) {
-  return { id, exerciseIds, repMin, repMax, ...(restSec ? { restSec } : {}) };
+function slot(id: string, exerciseIds: string[], restSec?: number) {
+  return { id, exerciseIds, ...(restSec ? { restSec } : {}) };
 }
 
 /** The current four-day split as plans, used by every mock profile. */
@@ -32,12 +32,12 @@ export function splitTemplates(createdAt: string): Template[] {
       order: 0,
       createdAt,
       slots: [
-        slot('cb1', ['ex-bench-press'], 8, 12, 180),
-        slot('cb2', ['ex-incline-db-press', 'ex-chest-press-machine'], 8, 12),
-        slot('cb3', ['ex-chest-fly-machine', 'ex-cable-crossover'], 10, 15),
-        slot('cb4', ['ex-ez-curl'], 8, 12),
-        slot('cb5', ['ex-incline-curl', 'ex-hammer-curl'], 8, 12),
-        slot('cb6', ['ex-lateral-raise-machine', 'ex-lateral-raise-db'], 10, 15, 90),
+        slot('cb1', ['ex-bench-press'], 180),
+        slot('cb2', ['ex-incline-db-press', 'ex-chest-press-machine']),
+        slot('cb3', ['ex-chest-fly-machine', 'ex-cable-crossover']),
+        slot('cb4', ['ex-ez-curl']),
+        slot('cb5', ['ex-incline-curl', 'ex-hammer-curl']),
+        slot('cb6', ['ex-lateral-raise-machine', 'ex-lateral-raise-db'], 90),
       ],
     },
     {
@@ -46,12 +46,12 @@ export function splitTemplates(createdAt: string): Template[] {
       order: 1,
       createdAt,
       slots: [
-        slot('bt1', ['ex-pull-up'], 6, 12, 180),
-        slot('bt2', ['ex-tbar-row'], 8, 12),
-        slot('bt3', ['ex-pulldown-wide', 'ex-pulldown-neutral'], 8, 12),
-        slot('bt4', ['ex-bar-pushdown'], 8, 12),
-        slot('bt5', ['ex-overhead-ext-cable', 'ex-rope-pushdown'], 10, 15),
-        slot('bt6', ['ex-face-pull'], 12, 15, 90),
+        slot('bt1', ['ex-pull-up'], 180),
+        slot('bt2', ['ex-tbar-row']),
+        slot('bt3', ['ex-pulldown-wide', 'ex-pulldown-neutral']),
+        slot('bt4', ['ex-bar-pushdown']),
+        slot('bt5', ['ex-overhead-ext-cable', 'ex-rope-pushdown']),
+        slot('bt6', ['ex-face-pull'], 90),
       ],
     },
     {
@@ -60,12 +60,12 @@ export function splitTemplates(createdAt: string): Template[] {
       order: 2,
       createdAt,
       slots: [
-        slot('la1', ['ex-back-squat', 'ex-leg-press'], 6, 10, 180),
-        slot('la2', ['ex-rdl'], 8, 12, 150),
-        slot('la3', ['ex-leg-extension'], 10, 15),
-        slot('la4', ['ex-lying-leg-curl', 'ex-seated-leg-curl'], 10, 15),
-        slot('la5', ['ex-calf-press'], 10, 15, 90),
-        slot('la6', ['ex-hammer-curl', 'ex-preacher-machine'], 10, 12),
+        slot('la1', ['ex-back-squat', 'ex-leg-press'], 180),
+        slot('la2', ['ex-rdl'], 150),
+        slot('la3', ['ex-leg-extension']),
+        slot('la4', ['ex-lying-leg-curl', 'ex-seated-leg-curl']),
+        slot('la5', ['ex-calf-press'], 90),
+        slot('la6', ['ex-hammer-curl', 'ex-preacher-machine']),
       ],
     },
     {
@@ -74,12 +74,12 @@ export function splitTemplates(createdAt: string): Template[] {
       order: 3,
       createdAt,
       slots: [
-        slot('cbk1', ['ex-incline-db-press'], 8, 12),
-        slot('cbk2', ['ex-tbar-row', 'ex-cable-row'], 8, 12),
-        slot('cbk3', ['ex-db-shoulder-press'], 8, 12),
-        slot('cbk4', ['ex-pulldown-neutral', 'ex-pulldown-wide'], 8, 12),
-        slot('cbk5', ['ex-chest-fly-machine', 'ex-cable-crossover'], 10, 15),
-        slot('cbk6', ['ex-lateral-raise-machine', 'ex-lateral-raise-db'], 10, 15, 90),
+        slot('cbk1', ['ex-incline-db-press']),
+        slot('cbk2', ['ex-tbar-row', 'ex-cable-row']),
+        slot('cbk3', ['ex-db-shoulder-press']),
+        slot('cbk4', ['ex-pulldown-neutral', 'ex-pulldown-wide']),
+        slot('cbk5', ['ex-chest-fly-machine', 'ex-cable-crossover']),
+        slot('cbk6', ['ex-lateral-raise-machine', 'ex-lateral-raise-db'], 90),
       ],
     },
   ];
@@ -188,8 +188,6 @@ export function buildMockProfile(id: MockProfileId): Snapshot {
         slotId: s.id,
         pool: [...s.exerciseIds],
         exerciseId: s.exerciseIds.length === 1 ? s.exerciseIds[0] : i === 1 ? s.exerciseIds[0] : undefined,
-        repMin: s.repMin,
-        repMax: s.repMax,
         restSec: s.restSec,
         sets:
           i === 0

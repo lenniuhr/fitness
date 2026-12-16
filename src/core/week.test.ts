@@ -8,7 +8,7 @@ function w(id: string, start: Date, finished = true, withSets = true): Workout {
     name: id,
     startedAt: start.toISOString(),
     finishedAt: finished ? start.toISOString() : undefined,
-    entries: withSets ? [{ id: 'e', exerciseId: 'x', pool: ['x'], repMin: 8, repMax: 12, sets: [{ id: 's', weight: 1, reps: 1, warmup: false, loggedAt: start.toISOString() }] }] : [],
+    entries: withSets ? [{ id: 'e', exerciseId: 'x', pool: ['x'], sets: [{ id: 's', weight: 1, reps: 1, warmup: false, loggedAt: start.toISOString() }] }] : [],
   };
 }
 

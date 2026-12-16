@@ -583,13 +583,6 @@ button.list-row:active {
   background: var(--surface);
 }
 
-.go-up {
-  padding: 0 16px 8px;
-  color: var(--accent);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .hint {
   margin: 8px 16px;
   padding: 10px 12px;
@@ -605,9 +598,33 @@ button.list-row:active {
   font-weight: 500;
 }
 
+/* Swipe left to remove: the button lies under the row until the row slides away. */
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+}
+.swipe-remove {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: #d92d3f;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.swipe-body {
+  position: relative;
+  background: var(--bg);
+  touch-action: pan-y;
+  transition: transform 0.2s ease;
+}
+.swipe-body.moving {
+  transition: none;
+  user-select: none;
+}
+
 .set-row {
   display: grid;
-  grid-template-columns: 40px 1fr 1fr 36px 44px;
+  grid-template-columns: 40px 1fr 1fr;
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
@@ -616,7 +633,7 @@ button.list-row:active {
 /* The running workout has two columns more than a finished one: the recent best of the set, and the check. */
 .set-row.log {
   /* Weight gets more room than reps: "102.5" has to fit on a narrow phone. */
-  grid-template-columns: 40px 74px 1.3fr 1fr 32px 44px;
+  grid-template-columns: 40px 74px 1.3fr 1fr 44px;
   gap: 6px;
 }
 .set-row.head {
@@ -639,10 +656,6 @@ button.list-row:active {
 .set-row.logged {
   background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
 }
-.set-row .icon-btn {
-  min-width: 32px;
-}
-
 /* The set number is a button (tap for warmup), so it gets a surface of its own. */
 .set-no {
   width: 40px;
@@ -892,12 +905,6 @@ button.list-row:active {
   text-transform: uppercase;
   color: var(--accent);
 }
-.ring-center .frac {
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
 .level-wheel {
   display: block;
   width: 100%;

@@ -2,14 +2,11 @@
 // app can be closed mid-workout (or iOS can kill it) without losing a set.
 
 import { clock } from '../core/clock';
-import { preFatigue } from '../core/fatigue';
+import { preFatigue, recomputeFatigue } from '../core/fatigue';
 import { newId } from '../core/ids';
 import type { Entry, SetLog, Template, Workout } from '../core/types';
 import { startRest, stopRest } from './rest';
 import { activeWorkout, deleteWorkout, exercisesById, saveWorkout, settings } from './store';
-
-export const DEFAULT_REP_MIN = 8;
-export const DEFAULT_REP_MAX = 12;
 
 export function startWorkout(template?: Template): Workout {
   const existing = activeWorkout.value;
@@ -26,8 +23,6 @@ export function startWorkout(template?: Template): Workout {
       // A pool of one needs no choice; larger pools wait for a pick, because the
       // choice depends on which station is free today.
       exerciseId: slot.exerciseIds.length === 1 ? slot.exerciseIds[0] : undefined,
-      repMin: slot.repMin,
-      repMax: slot.repMax,
       restSec: slot.restSec,
       sets: [],
     })),
@@ -68,13 +63,17 @@ export function addEntry(exerciseId: string): string {
   const id = newId();
   update((w) => ({
     ...w,
-    entries: [...w.entries, { id, pool: [exerciseId], exerciseId, repMin: DEFAULT_REP_MIN, repMax: DEFAULT_REP_MAX, sets: [] }],
+    entries: [...w.entries, { id, pool: [exerciseId], exerciseId, sets: [] }],
   }));
   return id;
 }
 
+/** Removes an exercise with its sets. What came after it is less tired then, so the scores are taken again. */
 export function removeEntry(entryId: string) {
-  update((w) => ({ ...w, entries: w.entries.filter((e) => e.id !== entryId) }));
+  update((w) => {
+    const next = { ...w, entries: w.entries.filter((e) => e.id !== entryId) };
+    return w.entries.some((e) => e.id === entryId && e.sets.length > 0) ? recomputeFatigue(next, exercisesById.value) : next;
+  });
 }
 
 export interface SetInput {

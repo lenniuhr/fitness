@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { fmtClock, fmtSet } from '../../core/format';
-import type { Entry, Workout } from '../../core/types';
+import { MUSCLE_LABELS, type Entry, type Workout } from '../../core/types';
 import { openWorkout, summaryWorkoutId, workoutOpen } from '../../state/nav';
 import { remainingSec, rest } from '../../state/rest';
 import { activeWorkout, exercisesById, nowSec } from '../../state/store';
@@ -178,14 +178,14 @@ function SlotRow(props: { entry: Entry; handle: preact.ComponentChildren; draggi
     <div class={`slot-card ${props.dragging ? 'dragging' : ''}`}>
       {props.handle}
       <div class="body" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        {ex ? <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={40} /> : <span class="icon-placeholder" style={{ width: 40, height: 40 }} />}
+        {ex ? <BodyIcon primary={ex.primary} secondary={ex.secondary} size={40} /> : <span class="icon-placeholder" style={{ width: 40, height: 40 }} />}
         <span style={{ flex: 1, minWidth: 0 }}>
           {ex ? <div class="name" style={{ fontWeight: 600 }}>{ex.name}</div> : <div class="pick">Pick an exercise</div>}
           <div class="small muted num" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {working.length
               ? working.map((s) => fmtSet(s.weight, s.reps)).join('  ')
               : ex
-                ? `${entry.repMin}–${entry.repMax} reps`
+                ? MUSCLE_LABELS[ex.primary]
                 : entry.pool.map((id) => exercisesById.value.get(id)?.name ?? '?').join(' / ')}
           </div>
         </span>

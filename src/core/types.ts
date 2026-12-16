@@ -84,8 +84,6 @@ export interface Slot {
   id: string;
   /** Pool of allowed exercises; the same exercise may sit in several pools. */
   exerciseIds: string[];
-  repMin: number;
-  repMax: number;
   /** Overrides the default rest time when set. */
   restSec?: number;
 }
@@ -120,8 +118,6 @@ export interface Entry {
   slotId?: string;
   pool: string[];
   exerciseId?: string;
-  repMin: number;
-  repMax: number;
   restSec?: number;
   /** Raw pre-fatigue score, stored so the buckets can be re-cut later. */
   fatigueScore?: number;
@@ -147,13 +143,10 @@ export interface BodyweightEntry {
 
 export interface Settings {
   defaultRestSec: number;
-  /** Target for the "3 of 4 this week" counter on the home screen. */
-  weeklyTarget: number;
   /** When the last JSON export was made, shown in Settings as a nudge to back up. */
   lastExportAt?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   defaultRestSec: 120,
-  weeklyTarget: 4,
 };

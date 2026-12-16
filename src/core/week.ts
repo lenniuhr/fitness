@@ -1,4 +1,4 @@
-// Weekly counter: a plain "3 of 4 this week", no streak attached.
+// Weekly counter: a plain "3 workouts this week", with no goal and no streak.
 
 import type { Workout } from './types';
 

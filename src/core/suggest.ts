@@ -62,6 +62,9 @@ export function basisOf(last: LastTimes): Reference | undefined {
   return last.sameBucket ?? last.anywhere;
 }
 
+/** Reps a set starts from when there is nothing to copy. */
+export const DEFAULT_REPS = 8;
+
 export interface PrefillRow {
   weight: number;
   reps: number;
@@ -71,21 +74,11 @@ export interface PrefillRow {
 /**
  * Rows to show before the first set. Repeating last time must cost one tap per
  * set, so last time's numbers are copied as they were, warmups included. With
- * no history, three empty working rows at the bottom of the rep range.
+ * no history, three empty working rows.
  */
-export function prefillRows(basis: Reference | undefined, repMin: number, defaultSets = 3): PrefillRow[] {
-  if (!basis) return Array.from({ length: defaultSets }, () => ({ weight: 0, reps: repMin, warmup: false }));
+export function prefillRows(basis: Reference | undefined, defaultSets = 3): PrefillRow[] {
+  if (!basis) return Array.from({ length: defaultSets }, () => ({ weight: 0, reps: DEFAULT_REPS, warmup: false }));
   return basis.sets.map((s) => ({ weight: s.weight, reps: s.reps, warmup: s.warmup }));
-}
-
-/**
- * "Ready to go up": the first working set reached the top of the rep range.
- * Only set 1 counts, because sets typically run 12/10/9 near failure and
- * demanding the top on every set would mean sandbagging set 1.
- */
-export function readyToGoUp(sets: SetLog[], repMax: number): boolean {
-  const first = workingSets(sets)[0];
-  return !!first && first.reps >= repMax;
 }
 
 export type SetComparison = 'better' | 'same' | 'worse' | 'new';

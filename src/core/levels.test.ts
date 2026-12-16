@@ -29,8 +29,6 @@ function w(id: string, iso: string, exerciseId: string, sets: [number, number, b
         id: `${id}-e`,
         exerciseId,
         pool: [exerciseId],
-        repMin: 6,
-        repMax: 12,
         sets: sets.map(([weight, reps, warmup], i) => ({ id: `${id}-${i}`, weight, reps, warmup: !!warmup, loggedAt: iso })),
       },
     ],

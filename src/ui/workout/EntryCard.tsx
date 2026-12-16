@@ -1,8 +1,9 @@
 // One exercise of the running workout, logged in place inside the workout list:
-// a head with icon, name and rep range; the pool exercises as chips while the
+// a head with icon, name and muscle; the pool exercises as chips while the
 // choice is still open; set rows with the recent best of that set beside the
 // numbers of last time, so confirming a set is one tap. Weight and reps are
 // typed, and tapping the set number turns the set into a warmup and back.
+// Swiping left removes a set, or the whole exercise when done on its head.
 // WHY in place: the user wants the whole workout on one level, so choosing,
 // ticking and adding sets never costs a navigation step mid-set.
 
@@ -11,14 +12,15 @@ import { clock } from '../../core/clock';
 import { entryStart, preFatigue } from '../../core/fatigue';
 import { fmtKg, fmtSet, fmtShortDate } from '../../core/format';
 import { bodyweightAt, DEFAULT_BODYWEIGHT, epley } from '../../core/levels';
-import { basisOf, bestPerSet, compareSet, findLastTimes, prefillRows, readyToGoUp, sessionsOf, type PrefillRow } from '../../core/suggest';
+import { basisOf, bestPerSet, compareSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf, type PrefillRow } from '../../core/suggest';
 import { BUCKET_LABELS, MUSCLE_LABELS, type Entry, type Exercise, type Workout } from '../../core/types';
 import { bodyweight, exercisesById, inspectMode, workouts } from '../../state/store';
 import { deleteSet, logSet, pickExercise, removeEntry, updateSet, type SetInput } from '../../state/workout';
 import { BodyIcon } from '../BodyIcon';
 import { NumberField } from '../components';
 import { ExercisePicker } from '../ExercisePicker';
-import { IconCheck, IconClose, IconPlus, IconTrash } from '../icons';
+import { IconCheck, IconPlus } from '../icons';
+import { SwipeRow } from '../SwipeRow';
 
 /** Assisted bodyweight lifts are logged as negative weight; everything else starts at 0. */
 export const minWeightOf = (ex: Exercise | undefined) => (ex?.loadType === 'bodyweight' ? -150 : 0);
@@ -41,27 +43,21 @@ export function EntryCard(props: { entry: Entry; workout: Workout }) {
 
   return (
     <section class="entry-card" id={entryDomId(entry.id)}>
-      <div class="entry-head">
-        {ex ? (
-          <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={44} />
-        ) : (
-          <span class="icon-placeholder" />
-        )}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {ex ? <div class="name">{ex.name}</div> : <div class="name pick">Pick an exercise</div>}
-          <div class="small muted">
-            {entry.repMin}–{entry.repMax} reps
-            {ex && ` · ${MUSCLE_LABELS[ex.primary]}`}
-            {/* Named only when it matters: it explains why "Previous" is below the all-time best of a fresh day. */}
-            {fatigue && fatigue.bucket !== 'fresh' && ` · ${BUCKET_LABELS[fatigue.bucket]}`}
+      <SwipeRow label={`Remove ${ex?.name ?? 'exercise'}`} onRemove={() => removeEntry(entry.id)}>
+        <div class="entry-head">
+          {ex ? <BodyIcon primary={ex.primary} secondary={ex.secondary} size={44} /> : <span class="icon-placeholder" />}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {ex ? <div class="name">{ex.name}</div> : <div class="name pick">Pick an exercise</div>}
+            {ex && (
+              <div class="small muted">
+                {MUSCLE_LABELS[ex.primary]}
+                {/* Named only when it matters: it explains why "Previous" is below the all-time best of a fresh day. */}
+                {fatigue && fatigue.bucket !== 'fresh' && ` · ${BUCKET_LABELS[fatigue.bucket]}`}
+              </div>
+            )}
           </div>
         </div>
-        {!locked && (
-          <button class="icon-btn danger" aria-label="Remove from this workout" onClick={() => removeEntry(entry.id)}>
-            <IconTrash size={18} />
-          </button>
-        )}
-      </div>
+      </SwipeRow>
       {showChips && (
         <div class="pad" style={{ paddingBottom: 8 }}>
           {/* One scrolling line once an exercise is chosen; wrapped while nothing is, so every option is visible. */}
@@ -140,7 +136,7 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; fatigue:
   const logged = [...entry.sets].sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
   const rows: Row[] = ownRows ?? [
     ...logged.map((s) => ({ key: s.id, setId: s.id, weight: s.weight, reps: s.reps, warmup: s.warmup })),
-    ...prefillRows(basis, entry.repMin)
+    ...prefillRows(basis)
       .slice(logged.length)
       .map((r, i) => ({ ...r, key: `prefill-${i}` })),
   ];
@@ -157,20 +153,21 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; fatigue:
       patchRow(row.key, { setId: logSet(entry.id, values) });
     }
   };
+  const removeRow = (row: Row) => {
+    if (row.setId) deleteSet(entry.id, row.setId);
+    setOwnRows(rows.filter((r) => r.key !== row.key));
+  };
   const addRow = () => {
     const src = rows[rows.length - 1];
     const live = entry.sets.find((s) => s.id === src?.setId) ?? src;
-    setOwnRows([...rows, { key: `added-${addedRows++}`, weight: live?.weight ?? 0, reps: live?.reps ?? entry.repMin, warmup: false }]);
+    setOwnRows([...rows, { key: `added-${addedRows++}`, weight: live?.weight ?? 0, reps: live?.reps ?? DEFAULT_REPS, warmup: false }]);
   };
 
-  const goUp = !!basis && readyToGoUp(basis.sets, entry.repMax);
   // Warmups show "W"; working sets count 1, 2, 3.
   let workingNo = 0;
 
   return (
     <div>
-      {/* The one suggestion that stays: it is the signal to pick a heavier weight today. */}
-      {goUp && <div class="go-up num">Ready to go up: set 1 reached {entry.repMax}</div>}
       {inspectMode.value && (
         <div class="inspect pad">
           fatigue score {fatigue.score.toFixed(2)} · bucket {fatigue.bucket} · prefill from {basis ? `${basis.bucket} ${fmtShortDate(basis.at)}` : 'none'}
@@ -193,23 +190,17 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; fatigue:
           const change = (patch: Partial<SetInput>) => (set ? updateSet(entry.id, set.id, patch) : patchRow(r.key, patch));
           return (
             <div key={r.key}>
-              <div class={`set-row log ${set ? 'logged' : ''}`}>
-                <SetNumber no={no} cmp={set && no ? compareSet(set, prev, bodyLoad) : null} onToggleWarmup={() => change({ warmup: !warmup })} />
-                <span class="prev num">{prev ? fmtSet(prev.weight, prev.reps) : '–'}</span>
-                <NumberField label="Weight" value={weight} min={minWeightOf(ex)} onChange={(v) => change({ weight: v })} />
-                <NumberField label="Reps" integer value={reps} onChange={(v) => change({ reps: v })} />
-                {/* Only open rows can be removed: a logged set is unticked first, so one stray tap never loses it. */}
-                {set ? (
-                  <span />
-                ) : (
-                  <button class="icon-btn danger" aria-label="Remove set" onClick={() => setOwnRows(rows.filter((x) => x.key !== r.key))}>
-                    <IconClose size={16} />
+              <SwipeRow label="Remove set" onRemove={() => removeRow(r)}>
+                <div class={`set-row log ${set ? 'logged' : ''}`}>
+                  <SetNumber no={no} cmp={set && no ? compareSet(set, prev, bodyLoad) : null} onToggleWarmup={() => change({ warmup: !warmup })} />
+                  <span class="prev num">{prev ? fmtSet(prev.weight, prev.reps) : '–'}</span>
+                  <NumberField label="Weight" value={weight} min={minWeightOf(ex)} onChange={(v) => change({ weight: v })} />
+                  <NumberField label="Reps" integer value={reps} onChange={(v) => change({ reps: v })} />
+                  <button class={`check ${set ? 'on' : ''}`} onClick={() => toggle(r, { weight, reps, warmup })} aria-label="Set done" aria-pressed={!!set}>
+                    <IconCheck size={20} />
                   </button>
-                )}
-                <button class={`check ${set ? 'on' : ''}`} onClick={() => toggle(r, { weight, reps, warmup })} aria-label="Set done" aria-pressed={!!set}>
-                  <IconCheck size={20} />
-                </button>
-              </div>
+                </div>
+              </SwipeRow>
               {inspectMode.value && !warmup && (
                 <div class="inspect" style={{ padding: '0 16px 6px 62px' }}>
                   e1RM {fmtKg(epley(weight, reps))} {reps > 12 ? '(over 12 reps: ignored by levels)' : ''}

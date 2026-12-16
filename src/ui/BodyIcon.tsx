@@ -1,32 +1,15 @@
 // Exercise pictures and rank emblems. Both show a body rendered from a 3D
 // anatomy model (tools/icons): an exercise picture colours the main muscle
 // in the accent colour and the secondary muscles fainter, cropped to the
-// region that matters, plus a small equipment glyph in the corner.
+// region that matters.
 
 import { useId } from 'preact/hooks';
 import { rankIndex } from '../core/levels';
-import type { AnchorId, LoadType, MuscleId } from '../core/types';
+import type { AnchorId, MuscleId } from '../core/types';
 import { anchorIcon } from './anchorIcons';
 import { CUT, FRAME_R, RANK_COLOURS, TRACK_R, hexPath, ornamentColour, ornamentsFor, progressDash, softHexPath } from './emblem';
 import { FIGURE_HEIGHT, FIGURE_WIDTH, figureFor } from './figure';
 import { ORNAMENT_PATHS } from './ornaments';
-
-const GLYPHS: Record<LoadType, string> = {
-  barbell: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
-  dumbbell: 'M8 12h8M5 9v6M8 7v10M16 7v10M19 9v6',
-  cable: 'M12 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 9v10M8.5 19h7',
-  machine: 'M6 4h12v16H6zM6 9h12M6 14h12',
-  bodyweight: 'M12 2.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M12 8v7M7 11h10M12 15l-3 6M12 15l3 6',
-};
-
-export function EquipmentGlyph(props: { loadType: LoadType; size?: number }) {
-  const size = props.size ?? 14;
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={2.2} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d={GLYPHS[props.loadType]} />
-    </svg>
-  );
-}
 
 const ACCENT = 'var(--accent)';
 
@@ -34,7 +17,7 @@ const ACCENT = 'var(--accent)';
  * The picture of an exercise. Cropped to its muscles by default; with `full`
  * it shows the whole body, `size` wide, in the view of the main muscle.
  */
-export function BodyIcon(props: { primary: MuscleId; secondary: MuscleId[]; loadType?: LoadType; size?: number; full?: boolean }) {
+export function BodyIcon(props: { primary: MuscleId; secondary: MuscleId[]; size?: number; full?: boolean }) {
   const size = props.size ?? 44;
   const fig = figureFor(props.primary, props.secondary);
   const [x, y, w, h] = props.full ? [0, 0, FIGURE_WIDTH, FIGURE_HEIGHT] : fig.crop;
@@ -47,26 +30,6 @@ export function BodyIcon(props: { primary: MuscleId; secondary: MuscleId[]; load
           <image key={l.muscle} href={l.url} x={l.box[0]} y={l.box[1]} width={l.box[2]} height={l.box[3]} opacity={l.opacity} />
         ))}
       </svg>
-      {props.loadType && !props.full && (
-        <span
-          style={{
-            position: 'absolute',
-            right: -3,
-            bottom: -3,
-            width: Math.max(16, size * 0.38),
-            height: Math.max(16, size * 0.38),
-            borderRadius: '50%',
-            background: 'var(--bg)',
-            border: '1px solid var(--line)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--muted)',
-          }}
-        >
-          <EquipmentGlyph loadType={props.loadType} size={Math.max(10, size * 0.24)} />
-        </span>
-      )}
     </span>
   );
 }

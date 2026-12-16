@@ -50,7 +50,6 @@ export function Ring(props: { level: number; bonus?: number; size?: number; stro
       <div class="ring-center">
         <div class="big num">{whole}</div>
         <div class="tier">{rankName(whole)}</div>
-        <div class="frac num">{whole >= 10 ? 'top level' : `${Math.floor(frac * 100)}% to ${whole + 1}`}</div>
       </div>
     </div>
   );

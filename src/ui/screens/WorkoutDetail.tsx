@@ -1,5 +1,5 @@
-// A finished workout, editable afterwards: name, start time, every set, and
-// removing sets, exercises or the whole workout. Fatigue scores are recomputed
+// A finished workout, editable afterwards: name, start time and every set. Sets
+// and exercises are removed by swiping left, the whole workout at the bottom. Fatigue scores are recomputed
 // after each edit, because removing a set changes what came before later ones.
 
 import { fmtDate, fmtTime } from '../../core/format';
@@ -8,9 +8,10 @@ import { newId } from '../../core/ids';
 import { BUCKET_LABELS, type Entry, type SetLog, type Workout } from '../../core/types';
 import { pop, push } from '../../state/nav';
 import { deleteWorkout, exercisesById, inspectMode, saveWorkout, workouts } from '../../state/store';
+import { DEFAULT_REPS } from '../../core/suggest';
 import { BodyIcon } from '../BodyIcon';
 import { ConfirmButton, Header, NumberField } from '../components';
-import { IconClose } from '../icons';
+import { SwipeRow } from '../SwipeRow';
 import { minWeightOf, SetNumber } from '../workout/EntryCard';
 
 function toLocalInput(iso: string): string {
@@ -66,29 +67,30 @@ export function WorkoutDetail(props: { id: string }) {
         let n = 0;
         return (
           <div key={entry.id} style={{ marginTop: 20 }}>
-            <button class="list-row" style={{ borderTop: '1px solid var(--line)' }} onClick={() => ex && push({ kind: 'exerciseDetail', id: ex.id })}>
-              {ex && <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={36} />}
-              <span class="grow name">{ex?.name ?? 'Unknown exercise'}</span>
-              {entry.fatigueBucket && <span class={`badge ${entry.fatigueBucket === 'fresh' ? '' : 'warn'}`}>{BUCKET_LABELS[entry.fatigueBucket]}</span>}
-            </button>
+            <SwipeRow label={`Remove ${ex?.name ?? 'exercise'}`} onRemove={() => save({ ...w, entries: w.entries.filter((e) => e.id !== entry.id) })}>
+              <button class="list-row" style={{ borderTop: '1px solid var(--line)' }} onClick={() => ex && push({ kind: 'exerciseDetail', id: ex.id })}>
+                {ex && <BodyIcon primary={ex.primary} secondary={ex.secondary} size={36} />}
+                <span class="grow name">{ex?.name ?? 'Unknown exercise'}</span>
+                {entry.fatigueBucket && <span class={`badge ${entry.fatigueBucket === 'fresh' ? '' : 'warn'}`}>{BUCKET_LABELS[entry.fatigueBucket]}</span>}
+              </button>
+            </SwipeRow>
             {inspectMode.value && <div class="inspect pad">fatigue score {entry.fatigueScore?.toFixed(2) ?? '–'}</div>}
             {sets.map((s) => (
-              <div key={s.id} class="set-row" style={{ gridTemplateColumns: '40px 1fr 1fr 44px' }}>
-                <SetNumber no={s.warmup ? null : ++n} onToggleWarmup={() => updateSetIn(entry.id, s.id, { warmup: !s.warmup })} />
-                <NumberField label="Weight" unit="kg" value={s.weight} min={minWeightOf(ex)} onChange={(v) => updateSetIn(entry.id, s.id, { weight: v })} />
-                <NumberField label="Reps" unit="reps" integer value={s.reps} onChange={(v) => updateSetIn(entry.id, s.id, { reps: v })} />
-                <button
-                  class="icon-btn danger"
-                  aria-label="Delete set"
-                  onClick={() => {
-                    const left = entry.sets.filter((x) => x.id !== s.id);
-                    if (left.length) updateEntry(entry.id, (e) => ({ ...e, sets: left }));
-                    else save({ ...w, entries: w.entries.filter((e) => e.id !== entry.id) });
-                  }}
-                >
-                  <IconClose size={16} />
-                </button>
-              </div>
+              <SwipeRow
+                key={s.id}
+                label="Remove set"
+                onRemove={() => {
+                  const left = entry.sets.filter((x) => x.id !== s.id);
+                  if (left.length) updateEntry(entry.id, (e) => ({ ...e, sets: left }));
+                  else save({ ...w, entries: w.entries.filter((e) => e.id !== entry.id) });
+                }}
+              >
+                <div class="set-row">
+                  <SetNumber no={s.warmup ? null : ++n} onToggleWarmup={() => updateSetIn(entry.id, s.id, { warmup: !s.warmup })} />
+                  <NumberField label="Weight" unit="kg" value={s.weight} min={minWeightOf(ex)} onChange={(v) => updateSetIn(entry.id, s.id, { weight: v })} />
+                  <NumberField label="Reps" unit="reps" integer value={s.reps} onChange={(v) => updateSetIn(entry.id, s.id, { reps: v })} />
+                </div>
+              </SwipeRow>
             ))}
             <div class="pad" style={{ marginTop: 8 }}>
               <button
@@ -97,7 +99,7 @@ export function WorkoutDetail(props: { id: string }) {
                   const lastSet = sets[sets.length - 1];
                   // A new set goes one second after the last one, so the order stays stable.
                   const at = new Date(Date.parse(lastSet?.loggedAt ?? w.startedAt) + 1000).toISOString();
-                  updateEntry(entry.id, (e) => ({ ...e, sets: [...e.sets, { id: newId(), weight: lastSet?.weight ?? 0, reps: lastSet?.reps ?? 8, warmup: false, loggedAt: at }] }));
+                  updateEntry(entry.id, (e) => ({ ...e, sets: [...e.sets, { id: newId(), weight: lastSet?.weight ?? 0, reps: lastSet?.reps ?? DEFAULT_REPS, warmup: false, loggedAt: at }] }));
                 }}
               >
                 Add set

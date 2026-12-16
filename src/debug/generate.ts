@@ -43,6 +43,9 @@ export interface GenOptions {
   setsPerExercise?: number;
 }
 
+/** Reps the fake lifter works between. */
+const REPS_LOW = 8;
+const REPS_HIGH = 12;
 const STEP = { barbell: 2.5, dumbbell: 2, machine: 2.5, cable: 2.5, bodyweight: 2.5 } as const;
 const DEFAULT_START = { barbell: 40, dumbbell: 12, machine: 35, cable: 25, bodyweight: 0 } as const;
 
@@ -85,11 +88,11 @@ export function generateWorkouts(o: GenOptions): Workout[] {
       const exId = options.length > 1 && rand() < 0.3 ? options[1 + Math.floor(rand() * (options.length - 1))] : options[0];
       const ex = byId.get(exId)!;
       const step = STEP[ex.loadType];
-      const st = state.get(exId) ?? { weight: o.start?.[exId] ?? DEFAULT_START[ex.loadType], top: slot.repMin + 1 };
+      const st = state.get(exId) ?? { weight: o.start?.[exId] ?? DEFAULT_START[ex.loadType], top: REPS_LOW + 1 };
       // Double progression: at the top of the range, go up a step and restart near the bottom.
-      if (st.top >= slot.repMax) {
+      if (st.top >= REPS_HIGH) {
         st.weight += step;
-        st.top = slot.repMin + Math.floor(rand() * 2);
+        st.top = REPS_LOW + Math.floor(rand() * 2);
       } else if (rand() < o.progression) st.top += 1;
       state.set(exId, st);
 
@@ -105,7 +108,7 @@ export function generateWorkouts(o: GenOptions): Workout[] {
         reps -= 1 + Math.floor(rand() * 2);
       }
       clockMs += 60_000;
-      return [{ id: gid('e'), slotId: slot.id, pool: [...slot.exerciseIds], exerciseId: exId, repMin: slot.repMin, repMax: slot.repMax, restSec: slot.restSec, sets }];
+      return [{ id: gid('e'), slotId: slot.id, pool: [...slot.exerciseIds], exerciseId: exId, restSec: slot.restSec, sets }];
     });
     if (entries.length === 0) return;
     const w: Workout = {

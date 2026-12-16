@@ -43,7 +43,7 @@ export function ExerciseEditor(props: { id?: string }) {
         }
       />
       <div style={{ display: 'flex', justifyContent: 'center', padding: 8 }}>
-        <BodyIcon primary={primary} secondary={secondary} loadType={loadType} size={96} />
+        <BodyIcon primary={primary} secondary={secondary} size={96} />
       </div>
       <div class="field">
         <label>Name</label>

@@ -1,5 +1,5 @@
-// Template editor: name, and per slot the exercise pool, rep range and an
-// optional rest time. Changes save as they are made.
+// Template editor: name, and per slot the exercise pool and an optional
+// rest time. Changes save as they are made.
 
 import { useState } from 'preact/hooks';
 import { newId } from '../../core/ids';
@@ -7,7 +7,6 @@ import { fmtClock } from '../../core/format';
 import type { Slot, Template } from '../../core/types';
 import { pop } from '../../state/nav';
 import { deleteTemplate, exercisesById, saveTemplate, settings, sortedTemplates, templates } from '../../state/store';
-import { DEFAULT_REP_MAX, DEFAULT_REP_MIN } from '../../state/workout';
 import { ConfirmButton, Header, Stepper } from '../components';
 import { DragList } from '../DragList';
 import { ExercisePicker } from '../ExercisePicker';
@@ -20,7 +19,7 @@ export function TemplateEditor(props: { id: string }) {
 
   const save = (next: Template) => saveTemplate(next);
   const updateSlot = (slotId: string, patch: Partial<Slot>) => save({ ...t, slots: t.slots.map((s) => (s.id === slotId ? { ...s, ...patch } : s)) });
-  const addSlot = () => save({ ...t, slots: [...t.slots, { id: newId(), exerciseIds: [], repMin: DEFAULT_REP_MIN, repMax: DEFAULT_REP_MAX }] });
+  const addSlot = () => save({ ...t, slots: [...t.slots, { id: newId(), exerciseIds: [] }] });
   const moveSlot = (from: number, to: number) => {
     const slots = [...t.slots];
     const [s] = slots.splice(from, 1);
@@ -80,16 +79,6 @@ export function TemplateEditor(props: { id: string }) {
                   <button class="chip" onClick={() => setPickingFor(slot.id)}>
                     <IconPlus size={14} /> Exercise
                   </button>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <div>
-                    <div class="tiny muted">MIN REPS</div>
-                    <Stepper value={slot.repMin} step={1} min={1} max={slot.repMax} decimals={false} format={String} onChange={(v) => updateSlot(slot.id, { repMin: v })} />
-                  </div>
-                  <div>
-                    <div class="tiny muted">MAX REPS</div>
-                    <Stepper value={slot.repMax} step={1} min={slot.repMin} max={50} decimals={false} format={String} onChange={(v) => updateSlot(slot.id, { repMax: v })} />
-                  </div>
                 </div>
                 <div style={{ marginTop: 8 }}>
                   <div class="tiny muted">REST {slot.restSec === undefined ? `· DEFAULT ${fmtClock(settings.value.defaultRestSec)}` : ''}</div>

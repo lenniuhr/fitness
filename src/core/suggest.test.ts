@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basisOf, bestPerSet, compareSet, findLastTimes, prefillRows, readyToGoUp, sessionsOf, targetMet } from './suggest';
+import { basisOf, bestPerSet, compareSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf, targetMet } from './suggest';
 import type { Bucket, SetLog, Workout } from './types';
 
 function s(weight: number, reps: number, at: string, warmup = false): SetLog {
@@ -16,8 +16,6 @@ function workout(id: string, day: string, bucket: Bucket, sets: [number, number,
         id: `${id}-e`,
         exerciseId: 'bench',
         pool: ['bench'],
-        repMin: 8,
-        repMax: 12,
         fatigueBucket: bucket,
         fatigueScore: bucket === 'fresh' ? 0 : 1,
         sets: sets.map(([w, r, wu], i) => s(w, r, `${day}T17:${10 + i}:00.000Z`, wu)),
@@ -54,7 +52,7 @@ describe('last time', () => {
 
 describe('prefill', () => {
   it('copies last time including warmups, so repeating costs one tap per set', () => {
-    const rows = prefillRows(basisOf(findLastTimes(history, 'bench', 'fresh', '2026-12-08T00:00:00.000Z')), 8);
+    const rows = prefillRows(basisOf(findLastTimes(history, 'bench', 'fresh', '2026-12-08T00:00:00.000Z')));
     expect(rows).toEqual([
       { weight: 40, reps: 10, warmup: true },
       { weight: 80, reps: 11, warmup: false },
@@ -64,15 +62,8 @@ describe('prefill', () => {
   });
 
   it('offers three empty rows without history', () => {
-    expect(prefillRows(undefined, 10)).toHaveLength(3);
-    expect(prefillRows(undefined, 10)[0]).toEqual({ weight: 0, reps: 10, warmup: false });
-  });
-});
-
-describe('ready to go up', () => {
-  it('fires when the first working set reaches the top of the range', () => {
-    expect(readyToGoUp([s(40, 15, 'a', true), s(80, 12, 'b'), s(80, 9, 'c')], 12)).toBe(true);
-    expect(readyToGoUp([s(80, 11, 'b'), s(80, 12, 'c')], 12)).toBe(false);
+    expect(prefillRows(undefined)).toHaveLength(3);
+    expect(prefillRows(undefined)[0]).toEqual({ weight: 0, reps: DEFAULT_REPS, warmup: false });
   });
 });
 

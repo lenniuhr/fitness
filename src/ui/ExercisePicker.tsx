@@ -28,7 +28,7 @@ export function ExercisePicker(props: { title: string; exclude?: string[]; onPic
           </div>
           {g.items.map((ex) => (
             <button key={ex.id} class="list-row" onClick={() => props.onPick(ex)}>
-              <BodyIcon primary={ex.primary} secondary={ex.secondary} loadType={ex.loadType} size={36} />
+              <BodyIcon primary={ex.primary} secondary={ex.secondary} size={36} />
               <span class="grow name">{ex.name}</span>
             </button>
           ))}
