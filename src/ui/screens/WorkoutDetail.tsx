@@ -1,8 +1,9 @@
 // A finished workout, editable afterwards. It shows the same cards as the
 // running one: every set can be changed, sets and exercises are removed by
-// swiping left. Name, start time and deleting the workout are at the bottom.
+// swiping left. Name, end time and deleting the workout are at the bottom.
 
-import { fmtShortDate, fmtTime } from '../../core/format';
+import { endAt } from '../../core/endTime';
+import { fmtMinutes, fmtShortDate, fmtTime } from '../../core/format';
 import { newId } from '../../core/ids';
 import type { Entry, SetLog } from '../../core/types';
 import { pop, push } from '../../state/nav';
@@ -13,12 +14,6 @@ import { ConfirmButton, Header, Screen } from '../components';
 import { SwipeRow } from '../SwipeRow';
 import { EntryHead, setNumbers, SetRow, SetTable } from '../workout/SetTable';
 
-function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 export function WorkoutDetail(props: { id: string }) {
   const w = workouts.value.find((x) => x.id === props.id);
   if (!w) return <Header back title="Workout" />;
@@ -27,23 +22,6 @@ export function WorkoutDetail(props: { id: string }) {
   const updateEntry = (entryId: string, fn: (e: Entry) => Entry) => save({ ...w, entries: w.entries.map((e) => (e.id === entryId ? fn(e) : e)) });
   const updateSetIn = (entryId: string, setId: string, patch: Partial<SetLog>) =>
     updateEntry(entryId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }));
-
-  /**
-   * Moving the start time shifts every set by the same amount, so the workout
-   * keeps its internal order and fatigue scores, just on another date.
-   */
-  const moveStart = (value: string) => {
-    const ms = new Date(value).getTime();
-    if (Number.isNaN(ms)) return;
-    const delta = ms - Date.parse(w.startedAt);
-    const shift = (iso: string) => new Date(Date.parse(iso) + delta).toISOString();
-    save({
-      ...w,
-      startedAt: shift(w.startedAt),
-      finishedAt: w.finishedAt ? shift(w.finishedAt) : undefined,
-      entries: w.entries.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, loggedAt: shift(s.loggedAt) })) })),
-    });
-  };
 
   return (
     <Screen
@@ -96,13 +74,25 @@ export function WorkoutDetail(props: { id: string }) {
         <label>Name</label>
         <input class="text-input" value={w.name} onChange={(e) => save({ ...w, name: (e.target as HTMLInputElement).value || w.name })} />
       </div>
-      <div class="field">
-        <label>Started</label>
-        <input class="text-input" type="datetime-local" value={toLocalInput(w.startedAt)} onChange={(e) => moveStart((e.target as HTMLInputElement).value)} />
-        <span class="small muted">
-          {fmtTime(w.startedAt)}–{w.finishedAt ? fmtTime(w.finishedAt) : '…'}
-        </span>
-      </div>
+      {w.finishedAt && (
+        <div class="field">
+          <label>Ended</label>
+          <input
+            class="text-input"
+            type="time"
+            value={fmtTime(w.finishedAt)}
+            onChange={(e) => {
+              const finishedAt = endAt(w.startedAt, (e.target as HTMLInputElement).value);
+              if (finishedAt) save({ ...w, finishedAt });
+            }}
+            // A refused time goes back only here: the iPhone's wheel reports every value it passes.
+            onBlur={(e) => ((e.target as HTMLInputElement).value = fmtTime(w.finishedAt!))}
+          />
+          <span class="small muted num">
+            Started {fmtTime(w.startedAt)} · {fmtMinutes(w)}
+          </span>
+        </div>
+      )}
 
       <div class="pad" style={{ marginTop: 36 }}>
         <ConfirmButton

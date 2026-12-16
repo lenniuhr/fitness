@@ -39,6 +39,11 @@ export function fmtTime(iso: string): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/** How long a workout took: "60 min". */
+export function fmtMinutes(w: { startedAt: string; finishedAt?: string }): string {
+  return `${Math.round((Date.parse(w.finishedAt ?? w.startedAt) - Date.parse(w.startedAt)) / 60_000)} min`;
+}
+
 /** "2:05" for a rest timer, "1:02:05" past an hour. */
 export function fmtClock(totalSec: number): string {
   const s = Math.max(0, Math.round(totalSec));

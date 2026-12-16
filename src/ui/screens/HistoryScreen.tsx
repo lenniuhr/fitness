@@ -2,7 +2,7 @@
 // ends here too, with the new workout sliding into the list. The history of one
 // exercise is in its details, under Plan.
 
-import { fmtDate } from '../../core/format';
+import { fmtDate, fmtMinutes } from '../../core/format';
 import { arrivingWorkoutId, push } from '../../state/nav';
 import { finishedWorkouts } from '../../state/store';
 import { Screen } from '../components';
@@ -27,7 +27,6 @@ function WorkoutList() {
         const m = d.toLocaleString('en', { month: 'long', year: 'numeric' });
         const header = m !== month ? m : null;
         month = m;
-        const minutes = Math.round((Date.parse(w.finishedAt ?? w.startedAt) - Date.parse(w.startedAt)) / 60_000);
         return (
           <div key={w.id}>
             {header && <div class="section-label">{header}</div>}
@@ -42,7 +41,7 @@ function WorkoutList() {
                 <div class="grow">
                   <div class="name">{w.name}</div>
                   <div class="sub num">
-                    {fmtDate(w.startedAt)} · {minutes} min
+                    {fmtDate(w.startedAt)} · {fmtMinutes(w)}
                   </div>
                 </div>
                 <IconChevron class="chev" />
