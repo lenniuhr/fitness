@@ -574,6 +574,56 @@ button.list-row:active {
   font-weight: 600;
   line-height: 1.25;
 }
+/* A slot still without an exercise: its options as one block of large rows. */
+.open-slot {
+  padding: 14px 16px 16px;
+}
+.open-slot .title {
+  margin-bottom: 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.open-slot .options {
+  border-radius: 14px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.open-slot button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  text-align: left;
+}
+.open-slot button + button {
+  border-top: 1px solid var(--bg);
+}
+.open-slot button:active {
+  background: var(--line);
+}
+.open-slot button > span {
+  min-width: 0;
+}
+.open-slot button span span {
+  display: block;
+}
+.open-slot .name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.open-slot .other {
+  min-height: 52px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* Stands in the same column as the pictures above it. */
+.open-slot .other svg {
+  width: 44px;
+}
 .icon-placeholder {
   width: 44px;
   height: 44px;

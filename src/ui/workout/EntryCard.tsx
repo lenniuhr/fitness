@@ -1,21 +1,25 @@
 // One exercise of the running workout, logged in place inside the workout list:
-// its head; the pool exercises as chips while the choice is still open; set rows
+// its head; set rows
 // with the recent best of that set beside the numbers of last time, so
 // confirming a set is one tap. The next set to do is marked, ticked ones step back.
 // Swiping left removes a set, or the whole exercise when done on its head.
+// A slot without an exercise is one block with a large row per pool exercise.
+// Until the first set is ticked, the pool stays as chips to change the choice.
 // WHY in place: the user wants the whole workout on one level, so choosing,
 // ticking and adding sets never costs a navigation step mid-set.
 
 import { useState } from 'preact/hooks';
 import { preFatigue } from '../../core/fatigue';
-import { fmtKg, fmtShortDate } from '../../core/format';
+import { fmtAgo, fmtKg, fmtShortDate } from '../../core/format';
 import { epley } from '../../core/levels';
+import { sessionsOf } from '../../core/suggest';
 import type { Entry, Exercise, Workout } from '../../core/types';
 import { addRow, basisFor, patchRow, previousSets, removeRow, rowsOf, toggleRow } from '../../state/setRows';
-import { exercisesById, inspectMode } from '../../state/store';
+import { exercisesById, inspectMode, workouts } from '../../state/store';
 import { pickExercise, removeEntry } from '../../state/workout';
+import { BodyIcon } from '../BodyIcon';
 import { ExercisePicker } from '../ExercisePicker';
-import { IconCheck } from '../icons';
+import { IconCheck, IconPlus } from '../icons';
 import { SwipeRow } from '../SwipeRow';
 import { EntryHead, setNumbers, SetRow, SetTable } from './SetTable';
 
@@ -29,19 +33,22 @@ export function EntryCard(props: { entry: Entry; workout: Workout; nextKey?: str
   const poolExercises = entry.pool.map((id) => exercisesById.value.get(id)).filter((e): e is Exercise => !!e);
   // Once a set is logged the exercise is fixed, so the chips would only be
   // disabled noise; they show while the choice is still open.
-  const showChips = entry.sets.length === 0 && (poolExercises.length > 1 || !ex);
+  const showChips = ex && entry.sets.length === 0 && poolExercises.length > 1;
 
   return (
     <section class="entry-card" id={entryDomId(entry.id)}>
       <SwipeRow label={`Remove ${ex?.name ?? 'exercise'}`} onRemove={() => removeEntry(entry.id)}>
-        <EntryHead ex={ex} placeholder="Pick an exercise" bucket={ex && preFatigue(workout, entry, ex, exercisesById.value).bucket} />
+        {ex ? (
+          <EntryHead ex={ex} bucket={preFatigue(workout, entry, ex, exercisesById.value).bucket} />
+        ) : (
+          <OpenSlot pool={poolExercises} workout={workout} onPick={(id) => pickExercise(entry.id, id)} onOther={() => setPickingOther(true)} />
+        )}
       </SwipeRow>
       {showChips && (
         <div class="pad" style={{ paddingBottom: 8 }}>
-          {/* One scrolling line once an exercise is chosen; wrapped while nothing is, so every option is visible. */}
-          <div class={`chips ${ex ? 'scroll' : ''}`}>
+          <div class="chips scroll">
             {poolExercises.map((p) => (
-              <button key={p.id} class={`chip ${p.id === ex?.id ? 'on' : ''}`} onClick={() => pickExercise(entry.id, p.id)}>
+              <button key={p.id} class={`chip ${p.id === ex.id ? 'on' : ''}`} onClick={() => pickExercise(entry.id, p.id)}>
                 {p.name}
               </button>
             ))}
@@ -54,7 +61,7 @@ export function EntryCard(props: { entry: Entry; workout: Workout; nextKey?: str
       {ex && <Sets entry={entry} workout={workout} ex={ex} nextKey={props.nextKey} />}
       {pickingOther && (
         <ExercisePicker
-          title="Do instead"
+          title={ex ? 'Do instead' : 'Pick an exercise'}
           onClose={() => setPickingOther(false)}
           onPick={(p) => {
             pickExercise(entry.id, p.id);
@@ -63,6 +70,35 @@ export function EntryCard(props: { entry: Entry; workout: Workout; nextKey?: str
         />
       )}
     </section>
+  );
+}
+
+function OpenSlot(props: { pool: Exercise[]; workout: Workout; onPick: (id: string) => void; onOther: () => void }) {
+  const { workout } = props;
+  const now = new Date(workout.startedAt);
+  return (
+    <div class="open-slot">
+      <div class="title">Pick an exercise</div>
+      <div class="options">
+        {props.pool.map((p) => {
+          // Helps to alternate between the exercises of a slot.
+          const last = sessionsOf(workouts.value, p.id, workout.startedAt, workout.id)[0];
+          return (
+            <button key={p.id} onClick={() => props.onPick(p.id)}>
+              <BodyIcon primary={p.primary} secondary={p.secondary} size={44} />
+              <span>
+                <span class="name">{p.name}</span>
+                <span class="small muted">{last ? `Last done ${fmtAgo(last.at, now)}` : 'Not done yet'}</span>
+              </span>
+            </button>
+          );
+        })}
+        <button class="other" onClick={props.onOther}>
+          <IconPlus size={20} />
+          {props.pool.length ? 'Other exercise' : 'Choose from all exercises'}
+        </button>
+      </div>
+    </div>
   );
 }
 

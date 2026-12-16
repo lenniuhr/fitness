@@ -11,13 +11,13 @@ import { NumberField } from '../components';
 import { IconPlus } from '../icons';
 
 /** Icon, name, the user's own details (else the muscle) and how tired the muscles were. */
-export function EntryHead(props: { ex?: Exercise; placeholder: string; bucket?: Bucket }) {
+export function EntryHead(props: { ex?: Exercise; bucket?: Bucket }) {
   const { ex, bucket } = props;
   return (
     <div class="entry-head">
       {ex ? <BodyIcon primary={ex.primary} secondary={ex.secondary} size={44} /> : <span class="icon-placeholder" />}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div class="name">{ex?.name ?? props.placeholder}</div>
+        <div class="name">{ex?.name ?? 'Unknown exercise'}</div>
         {ex && <div class="small muted">{ex.note ?? MUSCLE_LABELS[ex.primary]}</div>}
       </div>
       {/* Explains why "Previous" can be below the best of a day with a full battery. */}

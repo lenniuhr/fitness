@@ -70,7 +70,7 @@ export function WorkoutDetail(props: { id: string }) {
           <section key={entry.id} class="entry-card">
             <SwipeRow label={`Remove ${ex?.name ?? 'exercise'}`} onRemove={removeEntry}>
               <button style={{ width: '100%', textAlign: 'left' }} onClick={() => ex && push({ kind: 'exerciseDetail', id: ex.id })}>
-                <EntryHead ex={ex} placeholder="Unknown exercise" bucket={entry.fatigueBucket} />
+                <EntryHead ex={ex} bucket={entry.fatigueBucket} />
               </button>
             </SwipeRow>
             {inspectMode.value && <div class="inspect pad">fatigue score {entry.fatigueScore?.toFixed(2) ?? '–'}</div>}
