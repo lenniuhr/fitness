@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fmtClock, fmtSet } from '../../core/format';
 import { MUSCLE_LABELS, type Entry, type Workout } from '../../core/types';
-import { openWorkout, summaryWorkoutId, workoutOpen } from '../../state/nav';
+import { openWorkout, showFinished, workoutOpen } from '../../state/nav';
 import { remainingSec, rest } from '../../state/rest';
 import { activeWorkout, exercisesById, nowSec } from '../../state/store';
 import { addEntry, discardWorkout, finishWorkout, moveEntry } from '../../state/workout';
@@ -19,22 +19,9 @@ import { ExercisePicker } from '../ExercisePicker';
 import { IconDown, IconGrip, IconOpen, IconPlus, IconTrash } from '../icons';
 import { EntryCard, entryDomId } from './EntryCard';
 import { RestBar } from './RestBar';
-import { Summary } from './Summary';
 
 export function WorkoutLayer() {
-  if (!workoutOpen.value) return null;
-  if (summaryWorkoutId.value) {
-    return (
-      <div class="overlay">
-        <div class="scroll-area">
-          <div class="column">
-            <Summary workoutId={summaryWorkoutId.value} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (!activeWorkout.value) return null;
+  if (!workoutOpen.value || !activeWorkout.value) return null;
   return (
     <div class="overlay">
       <WorkoutList />
@@ -84,7 +71,7 @@ function WorkoutList() {
 
   const finish = () => {
     const done = finishWorkout();
-    if (done) summaryWorkoutId.value = done.id;
+    if (done) showFinished(done.id);
     else workoutOpen.value = false;
   };
 

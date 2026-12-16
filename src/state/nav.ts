@@ -20,8 +20,8 @@ export const stacks = signal<Record<Tab, View[]>>({ train: [], history: [], plan
 
 /** The full-screen workout layer; closing it shrinks the workout to a bar above the tabs. */
 export const workoutOpen = signal(false);
-/** Inside the workout layer: the summary shown after "Finish". */
-export const summaryWorkoutId = signal<string | null>(null);
+/** The workout just finished, until History has shown it arriving in the list. */
+export const arrivingWorkoutId = signal<string | null>(null);
 
 /** The tabs' scroll area; a screen of the same kind keeps it, so it is sent back up by hand. */
 function scrollToTop() {
@@ -42,6 +42,15 @@ export function pop() {
 export function selectTab(t: Tab) {
   if (tab.value === t) stacks.value = { ...stacks.value, [t]: [] };
   tab.value = t;
+  scrollToTop();
+}
+
+/** After "Finish": closes the workout and shows it as the new entry on top of History. */
+export function showFinished(workoutId: string) {
+  workoutOpen.value = false;
+  arrivingWorkoutId.value = workoutId;
+  stacks.value = { ...stacks.value, history: [] };
+  tab.value = 'history';
   scrollToTop();
 }
 
