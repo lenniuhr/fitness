@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basisOf, bestPerSet, compareSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf, targetMet } from './suggest';
+import { basisOf, bestPerSet, compareSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf } from './suggest';
 import type { Bucket, SetLog, Workout } from './types';
 
 function s(weight: number, reps: number, at: string, warmup = false): SetLog {
@@ -93,10 +93,8 @@ describe('previous: the best of each set', () => {
   });
 });
 
-describe('one more rep somewhere', () => {
-  const basis = basisOf(findLastTimes(history, 'bench', 'fresh', '2026-12-08T00:00:00.000Z'));
-
-  it('compares each set with the same set last time', () => {
+describe('comparing two sets', () => {
+  it('calls more weight or more reps better', () => {
     expect(compareSet({ weight: 80, reps: 12 }, { weight: 80, reps: 11 })).toBe('better');
     expect(compareSet({ weight: 80, reps: 11 }, { weight: 80, reps: 11 })).toBe('same');
     expect(compareSet({ weight: 80, reps: 10 }, { weight: 80, reps: 11 })).toBe('worse');
@@ -109,11 +107,5 @@ describe('one more rep somewhere', () => {
     expect(compareSet({ weight: 80, reps: 8 }, { weight: 77.5, reps: 12 })).toBe('worse');
     // Pull-ups at 88 kg: 5 kg more for 5 reps less is a step back once the body counts.
     expect(compareSet({ weight: 5, reps: 6 }, { weight: 0, reps: 11 }, 88)).toBe('worse');
-  });
-
-  it('is met by one extra rep on any working set', () => {
-    const today = [s(80, 11, 'x1'), s(80, 9, 'x2'), s(80, 9, 'x3')];
-    expect(targetMet(today, basis)).toBe(true);
-    expect(targetMet([s(80, 11, 'x1'), s(80, 9, 'x2'), s(80, 8, 'x3')], basis)).toBe(false);
   });
 });

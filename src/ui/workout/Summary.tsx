@@ -1,11 +1,11 @@
-// Short summary after "Finish": duration, sets, how many exercises beat last
-// time, and any anchor level that moved. Deliberately no total volume (spec).
+// Short summary after "Finish": duration, sets, and any anchor level that moved.
+// Deliberately no total volume (spec) and no comparison with last time: single
+// sets go up and down from day to day, the levels show the trend.
 
 import { clock } from '../../core/clock';
 import { fmtClock, fmtDate, fmtLevel } from '../../core/format';
 import { ANCHOR_LABELS, allAnchorStatuses, rankName } from '../../core/levels';
-import { basisOf, findLastTimes, targetMet, workingSets } from '../../core/suggest';
-import { entryStart } from '../../core/fatigue';
+import { workingSets } from '../../core/suggest';
 import { summaryWorkoutId, workoutOpen } from '../../state/nav';
 import { bodyweight, exercises, exercisesById, workouts } from '../../state/store';
 
@@ -27,11 +27,6 @@ export function Summary(props: { workoutId: string }) {
   const now = clock.now();
   const duration = ((w.finishedAt ? Date.parse(w.finishedAt) : now.getTime()) - Date.parse(w.startedAt)) / 1000;
   const sets = w.entries.reduce((n, e) => n + workingSets(e.sets).length, 0);
-  const beaten = w.entries.filter((e) => {
-    if (!e.exerciseId) return false;
-    const last = findLastTimes(workouts.value, e.exerciseId, e.fatigueBucket ?? 'fresh', entryStart(e) ?? w.startedAt, w.id);
-    return targetMet(e.sets, basisOf(last));
-  }).length;
 
   const before = allAnchorStatuses(exercises.value, workouts.value.filter((x) => x.id !== w.id), bodyweight.value, now);
   const after = allAnchorStatuses(exercises.value, workouts.value, bodyweight.value, now);
@@ -54,13 +49,6 @@ export function Summary(props: { workoutId: string }) {
         <div>
           <div class="v num">{sets}</div>
           <div class="k">working sets</div>
-        </div>
-        <div>
-          <div class="v num">
-            {beaten}
-            <span class="muted" style={{ fontSize: 16 }}>/{w.entries.length}</span>
-          </div>
-          <div class="k">beat last time</div>
         </div>
       </div>
       {moved.length > 0 && (

@@ -1,6 +1,6 @@
 // Suggestion rule (spec "Logging and suggestions").
-// The user always picks the weight. The app prefills last time's numbers, shows
-// the recent best of each set next to them, and flags when set 1 is ready to go up.
+// The user always picks the weight. The app prefills last time's numbers and
+// shows the recent best of each set next to them.
 // "Last time" means the last session of this exercise in the same fatigue
 // bucket, falling back to the most recent session in any bucket.
 
@@ -124,11 +124,4 @@ export function bestPerSet(refs: Reference[], bucket: Bucket, bodyLoad = 0): Set
       .reduce<SetLog | undefined>((best, s) => (!best || compareSet(s, best, bodyLoad) === 'better' ? s : best), undefined);
   const count = Math.max(...recent.map((r) => workingSets(r.sets).length));
   return Array.from({ length: count }, (_, i) => (bestAt(sameBucket, i) ?? bestAt(recent, i))!);
-}
-
-/** The target is met when any working set beats its counterpart from last time. */
-export function targetMet(today: SetLog[], basis: Reference | undefined): boolean {
-  if (!basis) return false;
-  const prev = workingSets(basis.sets);
-  return workingSets(today).some((s, i) => compareSet(s, prev[i]) === 'better');
 }

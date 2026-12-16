@@ -654,11 +654,9 @@ button.list-row:active {
   border-radius: 10px;
   background: var(--surface);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  line-height: 1.1;
   color: var(--muted);
 }
 .set-no:active {
@@ -671,13 +669,6 @@ button.list-row:active {
   background: transparent;
 }
 .set-row.logged .set-no:not(.w) {
-  color: var(--accent);
-}
-.set-no .mark {
-  font-size: 10px;
-  color: var(--faint);
-}
-.set-no .mark.better {
   color: var(--accent);
 }
 
@@ -964,7 +955,7 @@ button.list-row:active {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 1px;
   background: var(--line);
   border-top: 1px solid var(--line);
@@ -984,17 +975,15 @@ button.list-row:active {
   color: var(--muted);
 }
 
-/* Grey while nothing is used, then the same yellow and red as the other warnings. */
+/* One neutral colour for every state: the charge already tells them apart, and
+   a low battery is normal for a later exercise, not a warning. */
 .battery {
   flex: none;
   display: block;
   color: var(--muted);
 }
-.battery.pre {
-  color: #ffc400;
-}
-.battery.fatigued {
-  color: var(--danger);
+.battery .charge {
+  fill: #d4d4dc;
 }
 
 .badge {

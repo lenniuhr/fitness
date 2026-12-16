@@ -12,7 +12,7 @@ import { clock } from '../../core/clock';
 import { entryStart, preFatigue } from '../../core/fatigue';
 import { fmtKg, fmtSet, fmtShortDate } from '../../core/format';
 import { bodyweightAt, DEFAULT_BODYWEIGHT, epley } from '../../core/levels';
-import { basisOf, bestPerSet, compareSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf, type PrefillRow } from '../../core/suggest';
+import { basisOf, bestPerSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf, type PrefillRow } from '../../core/suggest';
 import { MUSCLE_LABELS, type Entry, type Exercise, type Workout } from '../../core/types';
 import { bodyweight, exercisesById, inspectMode, workouts } from '../../state/store';
 import { deleteSet, logSet, pickExercise, removeEntry, updateSet, type SetInput } from '../../state/workout';
@@ -191,7 +191,7 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; fatigue:
             <div key={r.key}>
               <SwipeRow label="Remove set" onRemove={() => removeRow(r)}>
                 <div class={`set-row log ${set ? 'logged' : ''}`}>
-                  <SetNumber no={no} cmp={set && no ? compareSet(set, prev, bodyLoad) : null} onToggleWarmup={() => change({ warmup: !warmup })} />
+                  <SetNumber no={no} onToggleWarmup={() => change({ warmup: !warmup })} />
                   <span class="prev num">{prev ? fmtSet(prev.weight, prev.reps) : '–'}</span>
                   <NumberField label="Weight" value={weight} min={minWeightOf(ex)} onChange={(v) => change({ weight: v })} />
                   <NumberField label="Reps" integer value={reps} onChange={(v) => change({ reps: v })} />
@@ -220,8 +220,7 @@ function LogBody(props: { entry: Entry; workout: Workout; ex: Exercise; fatigue:
  * The number at the left of a set row. Tapping it switches between working set
  * and warmup ("W"), so no extra button is needed for that.
  */
-export function SetNumber(props: { no: number | null; cmp?: ReturnType<typeof compareSet> | null; onToggleWarmup: () => void }) {
-  const mark = props.cmp === 'better' ? '▲' : props.cmp === 'worse' ? '▼' : props.cmp === 'same' ? '=' : '';
+export function SetNumber(props: { no: number | null; onToggleWarmup: () => void }) {
   return (
     <button
       class={`set-no ${props.no === null ? 'w' : ''}`}
@@ -230,7 +229,6 @@ export function SetNumber(props: { no: number | null; cmp?: ReturnType<typeof co
       aria-label={props.no === null ? 'Warmup set' : `Set ${props.no}, tap for warmup`}
     >
       <span class="num">{props.no ?? 'W'}</span>
-      {mark && <span class={`mark ${props.cmp}`}>{mark}</span>}
     </button>
   );
 }
