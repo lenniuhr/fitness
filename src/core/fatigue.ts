@@ -13,11 +13,12 @@ export type Vector = Partial<Record<MuscleId, number>>;
 
 /**
  * Bucket thresholds in exercises for the same muscles. Half an exercise is one
- * that trained the muscle as a helper only; less than that is not felt.
+ * that trained the muscle as a helper only; less than that is not felt. At one
+ * and a half, three back exercises leave the biceps low for curls.
  */
 export const FATIGUE_THRESHOLDS = {
   pre: 0.5,
-  fatigued: 2,
+  fatigued: 1.5,
 };
 
 // Scores are sums of 0.5 and 1.0 products, so anything this small is float noise.

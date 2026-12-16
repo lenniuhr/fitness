@@ -37,12 +37,12 @@ describe('muscle vectors', () => {
 });
 
 describe('fatigue buckets', () => {
-  it('is full below half an exercise and low from two exercises on', () => {
+  it('is full below half an exercise and low from one and a half on', () => {
     expect(bucketFor(0)).toBe('fresh');
     expect(bucketFor(0.25)).toBe('fresh');
     expect(bucketFor(0.5)).toBe('pre');
-    expect(bucketFor(1.5)).toBe('pre');
-    expect(bucketFor(2)).toBe('fatigued');
+    expect(bucketFor(1.25)).toBe('pre');
+    expect(bucketFor(1.5)).toBe('fatigued');
   });
 });
 
@@ -89,6 +89,17 @@ describe('pre-fatigue score', () => {
     const ids = ['ex-pull-up', 'ex-tbar-row', 'ex-pulldown-wide', 'ex-bar-pushdown', 'ex-overhead-ext-cable'];
     const w: Workout = { id: 'w', name: 'Back', startedAt: '2026-12-01T18:00:00.000Z', entries: ids.map((id, i) => entry(id, id, sets(3, i * 10))) };
     expect(recomputeFatigue(w, library).entries.map((e) => e.fatigueBucket)).toEqual(['fresh', 'pre', 'fatigued', 'fresh', 'pre']);
+  });
+
+  it('rates helpers low after three exercises, or two that also share another muscle', () => {
+    const library = new Map(seedExercises('').map((e) => [e.id, e]));
+    const last = (ids: string[]) => {
+      const w: Workout = { id: 'w', name: 'W', startedAt: '2026-12-01T18:00:00.000Z', entries: ids.map((id, i) => entry(id, id, sets(3, i * 10))) };
+      return recomputeFatigue(w, library).entries.at(-1)!.fatigueBucket;
+    };
+    expect(last(['ex-pull-up', 'ex-tbar-row', 'ex-ez-curl'])).toBe('pre');
+    expect(last(['ex-pull-up', 'ex-tbar-row', 'ex-pulldown-wide', 'ex-ez-curl'])).toBe('fatigued');
+    expect(last(['ex-bench-press', 'ex-incline-db-press', 'ex-db-shoulder-press'])).toBe('fatigued');
   });
 
   it('keeps face pulls fresh after a shoulder press', () => {

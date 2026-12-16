@@ -63,8 +63,8 @@ export type Bucket = 'fresh' | 'pre' | 'fatigued';
 /** Read out for the battery that shows the state on screen. */
 export const BUCKET_LABELS: Record<Bucket, string> = {
   fresh: 'Battery full: muscles not used yet in this workout',
-  pre: 'Battery half: fewer than two exercises for these muscles came before',
-  fatigued: 'Battery low: two or more exercises for these muscles came before',
+  pre: 'Battery half: these muscles already worked in this workout',
+  fatigued: 'Battery low: these muscles already worked a lot in this workout',
 };
 
 export interface Exercise {
