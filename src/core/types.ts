@@ -7,7 +7,8 @@ export const MUSCLES = [
   'chest',
   'shoulders', // front delts; the "Shoulders" level group
   'sideDelts',
-  'upperBack', // traps, rhomboids, rear delts
+  'rearDelts',
+  'upperBack', // traps, rhomboids
   'lats',
   'lowerBack',
   'biceps',
@@ -25,6 +26,7 @@ export const MUSCLE_LABELS: Record<MuscleId, string> = {
   chest: 'Chest',
   shoulders: 'Front delts',
   sideDelts: 'Side delts',
+  rearDelts: 'Rear delts',
   upperBack: 'Upper back',
   lats: 'Lats',
   lowerBack: 'Lower back',

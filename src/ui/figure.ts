@@ -29,7 +29,7 @@ export const FIGURE_HEIGHT = data.height;
 /** How strongly a secondary muscle is coloured. */
 const SECONDARY = 0.55;
 /** Arms and shoulders are far apart, so their pictures show one side, larger. */
-const ONE_SIDE: ReadonlySet<MuscleId> = new Set(['biceps', 'triceps', 'forearms', 'shoulders', 'sideDelts']);
+const ONE_SIDE: ReadonlySet<MuscleId> = new Set(['biceps', 'triceps', 'forearms', 'shoulders', 'sideDelts', 'rearDelts']);
 /** A crop is at least this wide, so a small muscle still shows enough body to place it. */
 const MIN_CROP = 150;
 /** Room around the muscles, as a factor of their size. */

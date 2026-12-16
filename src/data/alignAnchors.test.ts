@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { anchorExercises, STANDARDS, tierLoads } from '../core/levels';
 import { ANCHORS, type Exercise } from '../core/types';
-import { alignAnchors } from './alignAnchors';
+import { addRearDelts, alignAnchors } from './alignAnchors';
 import { seedExercises } from './seedExercises';
 
 const NOW = '2026-12-16T12:00:00.000Z';
@@ -33,6 +33,28 @@ describe('anchor lifts of a stored library', () => {
     const merged = [...oldLibrary().filter((e) => !changed.some((c) => c.id === e.id)), ...changed];
     expect(merged.filter((e) => e.anchor)).toHaveLength(ANCHORS.length);
     expect(anchorExercises(merged).get('triceps')?.id).toBe('ex-lying-extension-ez');
+  });
+});
+
+describe('rear delts in a stored library', () => {
+  /** A library from before the rear delts split off the upper back. */
+  const before = () =>
+    seedExercises(OLD)
+      .filter((e) => e.id !== 'ex-rear-delt-fly-machine')
+      .map((e) => (e.id === 'ex-face-pull' ? { ...e, primary: 'upperBack' as const, secondary: ['sideDelts' as const], note: 'rope' } : e));
+
+  it('moves the face pull there, keeps its note, and adds the fly', () => {
+    const changed = addRearDelts(before(), NOW);
+    expect(changed.map((e) => e.id).sort()).toEqual(['ex-face-pull', 'ex-rear-delt-fly-machine']);
+    expect(changed.find((e) => e.id === 'ex-face-pull')).toMatchObject({ primary: 'rearDelts', secondary: ['upperBack', 'sideDelts'], note: 'rope', createdAt: OLD });
+  });
+
+  it('does not bring back a fly the user deleted', () => {
+    expect(addRearDelts(seedExercises(OLD).filter((e) => e.id !== 'ex-rear-delt-fly-machine'), NOW)).toEqual([]);
+  });
+
+  it('does not bring back a face pull the user deleted', () => {
+    expect(addRearDelts(before().filter((e) => e.id !== 'ex-face-pull'), NOW).map((e) => e.id)).toEqual(['ex-rear-delt-fly-machine']);
   });
 });
 

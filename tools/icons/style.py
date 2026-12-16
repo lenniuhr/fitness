@@ -67,6 +67,7 @@ ATTACHMENTS = {
     "chest": {"inner": 0.045},
     "shoulders": {"bottom": 0.05},
     "sideDelts": {"bottom": 0.05},
+    "rearDelts": {"bottom": 0.05},
     "biceps": {"top": 0.035, "bottom": 0.06},
     "triceps": {"top": 0.03, "bottom": 0.07},
     "forearms": {"bottom": 0.09},
@@ -686,6 +687,7 @@ HOME_VIEW = {
     "chest": "front", "shoulders": "front", "sideDelts": "front", "biceps": "front", "forearms": "front",
     "abs": "front", "quads": "front",
     "upperBack": "back", "lats": "back", "lowerBack": "back", "triceps": "back", "glutes": "back",
+    "rearDelts": "back",
     "hamstrings": "back", "calves": "back",
 }  # fmt: skip
 # A muscle gets a layer in its other view too if at least this share of it shows there.
@@ -734,7 +736,7 @@ def export_figure(caps):
 
 
 # Muscles whose preview shows one arm, so it fills the picture.
-ONE_ARM = {"shoulders", "sideDelts", "biceps", "triceps", "forearms"}
+ONE_ARM = {"shoulders", "sideDelts", "rearDelts", "biceps", "triceps", "forearms"}
 # What the large preview of each side highlights.
 LARGE = {"front": (["chest"], ["shoulders", "triceps"]), "back": (["lats"], ["upperBack", "biceps", "calves"])}
 

@@ -19,6 +19,7 @@ const MUSCLES = [
   ['chest', 'Chest', 'At the breastbone'],
   ['shoulders', 'Front shoulder', 'At the upper arm'],
   ['sideDelts', 'Side shoulder', 'At the upper arm'],
+  ['rearDelts', 'Rear shoulder', 'At the upper arm'],
   ['biceps', 'Biceps', 'At the shoulder and the elbow'],
   ['triceps', 'Triceps', 'At the shoulder and the elbow'],
   ['forearms', 'Forearms', 'Towards the wrist'],

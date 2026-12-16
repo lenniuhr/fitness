@@ -28,8 +28,9 @@ const SEEDS: Seed[] = [
   ['ex-pulldown-neutral', 'Lat Pulldown (Neutral Grip)', 'lats', ['biceps', 'upperBack'], 'cable'],
   ['ex-cable-row', 'Seated Cable Row', 'upperBack', ['lats', 'biceps'], 'cable'],
   ['ex-db-row', 'Single-Arm Dumbbell Row', 'lats', ['upperBack', 'biceps'], 'dumbbell'],
-  ['ex-face-pull', 'Face Pull', 'upperBack', ['sideDelts'], 'cable'],
   // Shoulders
+  ['ex-face-pull', 'Face Pull', 'rearDelts', ['upperBack', 'sideDelts'], 'cable'],
+  ['ex-rear-delt-fly-machine', 'Rear Delt Fly (Machine)', 'rearDelts', ['upperBack'], 'machine'],
   ['ex-lateral-raise-machine', 'Lateral Raise (Machine)', 'sideDelts', [], 'machine'],
   ['ex-lateral-raise-db', 'Lateral Raise (Dumbbell)', 'sideDelts', [], 'dumbbell'],
   // Arms

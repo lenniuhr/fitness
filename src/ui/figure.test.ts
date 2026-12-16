@@ -38,7 +38,7 @@ describe('exercise figure', () => {
   });
 
   it('shows one arm, not both, for arm and shoulder muscles', () => {
-    for (const m of ['biceps', 'triceps', 'forearms', 'shoulders', 'sideDelts'] as const) {
+    for (const m of ['biceps', 'triceps', 'forearms', 'shoulders', 'sideDelts', 'rearDelts'] as const) {
       const [x, , size] = figureFor(m, []).crop;
       expect(x + size / 2).toBeLessThan(FIGURE_WIDTH / 2);
       expect(size).toBeLessThan(FIGURE_WIDTH * 0.7);

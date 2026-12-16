@@ -8,8 +8,9 @@ GROUPS = {
     # Without the abdominal part: that strand runs down to the abs and breaks the
     # clean lower curve of the chest.
     "chest": r"(Clavicular|Sternocostal) head of pectoralis major",
-    "shoulders": r"(Clavicular|Scapular spinal) part of deltoid",
+    "shoulders": r"Clavicular part of deltoid",
     "sideDelts": r"Acromial part of deltoid",
+    "rearDelts": r"Scapular spinal part of deltoid",
     "biceps": r"biceps brachii",
     "triceps": r"triceps brachii",
     "forearms": (

@@ -268,6 +268,7 @@ PUMP = {
     "chest": (0.0, 0.014),
     "shoulders": (0.0, 0.016),
     "sideDelts": (0.0, 0.018),
+    "rearDelts": (0.0, 0.016),
     "lats": (0.0, 0.012),
     "upperBack": (0.0, 0.010),
     "glutes": (0.0, 0.008),
