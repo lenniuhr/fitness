@@ -11,7 +11,8 @@ export function RestBar() {
   if (!r) return null;
   const left = remainingSec(r, nowSec.value);
   const over = left <= 0;
-  const pct = r.durationSec > 0 ? Math.min(100, Math.max(0, (1 - left / r.durationSec) * 100)) : 100;
+  // The bar drains with the number, so both say how much rest is left.
+  const pct = r.durationSec > 0 ? Math.min(100, Math.max(0, (left / r.durationSec) * 100)) : 0;
   return (
     <div class={`rest-bar ${over ? 'over' : ''}`}>
       <div class="track">
@@ -20,7 +21,7 @@ export function RestBar() {
       <div class="row-between">
         <div>
           <div class="tiny muted">{over ? 'REST OVER' : 'REST'}</div>
-          <div class="time num">{over ? `+${fmtClock(-left)}` : fmtClock(left)}</div>
+          <div class="time num">{fmtClock(left)}</div>
         </div>
         <button class="btn" onClick={stopRest}>
           {over ? 'Done' : 'Skip'}

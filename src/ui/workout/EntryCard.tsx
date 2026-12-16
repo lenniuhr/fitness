@@ -1,7 +1,8 @@
 // One exercise of the running workout, logged in place inside the workout list:
 // its head; set rows
 // with the recent best of that set beside the numbers of last time, so
-// confirming a set is one tap. The next set to do is marked, ticked ones step back.
+// confirming a set is one tap. A ticked set fills its row with colour, the next
+// one to do only has a quiet mark.
 // Swiping left removes a set, or the whole exercise when done on its head.
 // A slot without an exercise is one block with a large row per pool exercise.
 // Until the first set is ticked, the pool stays as chips to change the choice.
@@ -107,10 +108,13 @@ function Sets(props: { entry: Entry; workout: Workout; ex: Exercise; nextKey?: s
   const rows = rowsOf(workout, entry);
   const numbers = setNumbers(rows);
   const previous = previousSets(workout, entry, ex);
+  // The row ticked last, so only its check plays the animation.
+  const [popped, setPopped] = useState<string>();
 
   const toggle = (key: string) => {
     // Close the keyboard if a number was still being typed.
     (document.activeElement as HTMLElement | null)?.blur();
+    setPopped(key);
     toggleRow(entry.id, key);
   };
 
@@ -131,8 +135,8 @@ function Sets(props: { entry: Entry; workout: Workout; ex: Exercise; nextKey?: s
                   state={r.setId ? 'logged' : r.key === props.nextKey ? 'next' : undefined}
                   onChange={(patch) => patchRow(entry.id, r.key, patch)}
                 >
-                  {/* Only a done set shows a tick; an open one is an empty circle. */}
-                  <button class={`check ${r.setId ? 'on' : ''}`} onClick={() => toggle(r.key)} aria-label="Set done" aria-pressed={!!r.setId}>
+                  {/* A done set is a filled circle with a tick; an open one is an empty circle. */}
+                  <button class={`check ${r.setId ? 'on' : ''} ${r.setId && r.key === popped ? 'pop' : ''}`} onClick={() => toggle(r.key)} aria-label="Set done" aria-pressed={!!r.setId}>
                     {r.setId && <IconCheck size={22} />}
                   </button>
                 </SetRow>

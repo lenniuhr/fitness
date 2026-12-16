@@ -66,15 +66,10 @@ export function TrainScreen() {
         )}
       </div>
       <div class="pad" style={{ marginTop: 20 }}>
-        {activeWorkout.value && !activeWorkout.value.templateId ? (
-          <button class="btn primary block" onClick={() => openWorkout()}>
-            Resume workout
-          </button>
-        ) : (
-          <button class="btn block" onClick={() => start()} disabled={!!activeWorkout.value}>
-            <IconPlus size={18} /> Empty workout
-          </button>
-        )}
+        {/* A running workout is reopened from the bar above the tabs. */}
+        <button class="btn block" onClick={() => start()} disabled={!!activeWorkout.value}>
+          <IconPlus size={18} /> Empty workout
+        </button>
       </div>
     </Screen>
   );

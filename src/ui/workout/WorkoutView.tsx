@@ -237,7 +237,7 @@ export function WorkoutBar() {
         </span>
         {left !== null && (
           <span class={`num ${left <= 0 ? 'accent' : ''}`} style={{ fontSize: 20, fontWeight: 700 }}>
-            {left <= 0 ? `+${fmtClock(-left)}` : fmtClock(left)}
+            {fmtClock(left)}
           </span>
         )}
       </button>

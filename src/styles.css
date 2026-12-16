@@ -1,7 +1,9 @@
 /* Design rules: dark by default, one accent colour used only for what is alive
    (the next set, the rest timer, progress) and the trained muscles, numbers as
    the main visual element in tabular figures, and lines and spacing instead of
-   nested boxes. What is done steps back; what can be pressed is a filled grey. */
+   nested boxes. What can be pressed is a filled grey. A ticked set is the loudest
+   row, because ticking is the reward and must be seen at a glance between sets;
+   the next set only gets a quiet mark. */
 
 :root {
   color-scheme: dark;
@@ -22,6 +24,9 @@
   /* The part of the level that comes from regular training, not from strength. */
   --buff: #ffd3e4;
   --accent-mid: rgba(255, 46, 136, 0.5);
+  /* A ticked set: its check, and the same colour as a tint over the whole row. */
+  --done: #2fbf71;
+  --done-soft: rgba(47, 191, 113, 0.24);
   --danger: #ff5a5f;
   --tabbar-h: 56px;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -726,29 +731,30 @@ button.list-row:active {
 .set-no:active {
   background: var(--surface-2);
 }
-.set-no.w {
-  color: #ffc400;
-}
 
-/* A finished set steps back, so the next one is the loudest thing on screen. */
+/* A ticked set fills its whole row, so progress reads without looking for the
+   checks. Only the tint carries the state; the numbers stay bright. */
+.set-row {
+  transition: background-color 0.2s ease;
+}
+.set-row.logged {
+  background: var(--done-soft);
+}
 .set-row.logged .set-no {
   background: none;
+  color: var(--text);
 }
-.set-row.logged .num-field input {
-  color: var(--muted);
+.set-row.logged .prev {
+  color: var(--text);
+  opacity: 0.7;
 }
+/* The next set: a thin mark at the edge and a coloured circle, no filled row,
+   so it never competes with the ticked ones. */
 .set-row.next {
-  background: var(--accent-soft);
-}
-.set-row.next .set-no:not(.w) {
-  color: var(--accent);
-}
-.set-row.next .set-no,
-.set-row.next .num-field {
-  background: #2c1522;
+  box-shadow: inset 3px 0 var(--accent);
 }
 
-/* An empty circle is open, a tick is done. Pink is the one to do next. */
+/* An empty circle is open, a filled one is done. The accent is the one to do next. */
 .check {
   width: 44px;
   height: 44px;
@@ -762,7 +768,30 @@ button.list-row:active {
   border-color: var(--accent);
 }
 .check.on {
-  border-color: transparent;
+  border-color: var(--done);
+  background: var(--done);
+  color: #06140c;
+}
+/* Only right after the tap, not for sets that were already ticked when the
+   workout opens. It stands in for a vibration, which iPhones do not offer to web apps. */
+.check.pop {
+  animation: check-pop 0.35s ease-out;
+}
+@keyframes check-pop {
+  0% {
+    transform: scale(0.75);
+  }
+  45% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .check.pop {
+    animation: none;
+  }
 }
 
 /* ---------- typed number: big digits with a small unit below ---------- */
