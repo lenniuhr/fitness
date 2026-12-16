@@ -16,7 +16,7 @@ const SEEDS: Seed[] = [
   ['ex-back-squat', 'Back Squat', 'quads', ['glutes', 'lowerBack'], 'barbell', 'quads'],
   ['ex-rdl', 'Romanian Deadlift', 'hamstrings', ['glutes', 'lowerBack'], 'barbell', 'hamstrings'],
   ['ex-ez-curl', 'EZ Bar Curl', 'biceps', ['forearms'], 'barbell', 'biceps'],
-  ['ex-bar-pushdown', 'Bar Pushdown', 'triceps', [], 'cable', 'triceps'],
+  ['ex-lying-extension-ez', 'Lying Triceps Extension (EZ Bar)', 'triceps', [], 'barbell', 'triceps'],
   // Chest
   ['ex-incline-db-press', 'Incline Dumbbell Press', 'chest', ['shoulders', 'triceps'], 'dumbbell'],
   ['ex-chest-press-machine', 'Chest Press (Machine)', 'chest', ['triceps', 'shoulders'], 'machine'],
@@ -36,6 +36,7 @@ const SEEDS: Seed[] = [
   ['ex-hammer-curl', 'Hammer Curl', 'biceps', ['forearms'], 'dumbbell'],
   ['ex-incline-curl', 'Incline Dumbbell Curl', 'biceps', [], 'dumbbell'],
   ['ex-preacher-machine', 'Preacher Curl (Machine)', 'biceps', [], 'machine'],
+  ['ex-bar-pushdown', 'Bar Pushdown', 'triceps', [], 'cable'],
   ['ex-rope-pushdown', 'Rope Pushdown', 'triceps', [], 'cable'],
   ['ex-overhead-ext-cable', 'Overhead Triceps Extension (Cable)', 'triceps', [], 'cable'],
   // Legs

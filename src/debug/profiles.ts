@@ -49,7 +49,7 @@ export function splitTemplates(createdAt: string): Template[] {
         slot('bt1', ['ex-pull-up'], 180),
         slot('bt2', ['ex-tbar-row']),
         slot('bt3', ['ex-pulldown-wide', 'ex-pulldown-neutral']),
-        slot('bt4', ['ex-bar-pushdown']),
+        slot('bt4', ['ex-lying-extension-ez', 'ex-bar-pushdown']),
         slot('bt5', ['ex-overhead-ext-cable', 'ex-rope-pushdown']),
         slot('bt6', ['ex-face-pull'], 90),
       ],
@@ -93,6 +93,7 @@ const HEVY_START: Record<string, number> = {
   'ex-db-shoulder-press': 20,
   'ex-rdl': 90,
   'ex-ez-curl': 30,
+  'ex-lying-extension-ez': 28,
   'ex-bar-pushdown': 25,
   'ex-incline-db-press': 24,
   'ex-chest-press-machine': 60,
@@ -150,7 +151,7 @@ export function buildMockProfile(id: MockProfileId): Snapshot {
       exercises,
       progression: 0.8,
       seed: 7,
-      start: { 'ex-bench-press': 40, 'ex-back-squat': 50, 'ex-rdl': 50, 'ex-pull-up': -30, 'ex-tbar-row': 30, 'ex-db-shoulder-press': 10, 'ex-ez-curl': 18, 'ex-bar-pushdown': 15 },
+      start: { 'ex-bench-press': 40, 'ex-back-squat': 50, 'ex-rdl': 50, 'ex-pull-up': -30, 'ex-tbar-row': 30, 'ex-db-shoulder-press': 10, 'ex-ez-curl': 18, 'ex-lying-extension-ez': 15, 'ex-bar-pushdown': 15 },
     });
     return { exercises, templates, workouts, bodyweight: [{ id: 'bw-1', date: new Date(nowMs - 3 * WEEK).toISOString(), kg: 80 }], settings };
   }

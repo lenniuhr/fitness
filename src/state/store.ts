@@ -7,6 +7,7 @@ import { clock } from '../core/clock';
 import { allAnchorStatuses, uberLevel } from '../core/levels';
 import type { BodyweightEntry, Exercise, Settings, Template, Workout } from '../core/types';
 import { DEFAULT_SETTINGS } from '../core/types';
+import { alignAnchors } from '../data/alignAnchors';
 import { seedExercises } from '../data/seedExercises';
 import { ProfileDb, deleteProfileDb, type RecordStore, type Snapshot } from '../db/db';
 
@@ -138,7 +139,13 @@ export async function loadProfile(id: string, generate?: () => Snapshot): Promis
       await db.setMeta('seeded', true);
     }
   }
-  apply(await db.loadAll());
+  const loaded = await db.loadAll();
+  const moved = alignAnchors(loaded.exercises, clock.nowIso());
+  if (moved.length) {
+    await db.putMany('exercises', moved);
+    loaded.exercises = moved.reduce(upsertById, loaded.exercises);
+  }
+  apply(loaded);
   if (debugEnabled.value) safeSet(PROFILE_KEY, id);
   batch(() => {
     profileId.value = id;
@@ -166,8 +173,10 @@ export function snapshot(): Snapshot {
 }
 
 /** Replaces everything in the current profile (JSON import, simulation). */
-export async function replaceProfileData(snap: Snapshot): Promise<void> {
+export async function replaceProfileData(data: Snapshot): Promise<void> {
   if (!db) throw new Error('No profile is open.');
+  // A backup can be older than the current anchor lifts.
+  const snap = { ...data, exercises: alignAnchors(data.exercises, clock.nowIso()).reduce(upsertById, data.exercises) };
   await db.replaceAll(snap);
   apply(snap);
 }
