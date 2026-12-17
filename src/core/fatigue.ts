@@ -44,7 +44,7 @@ export function bucketFor(score: number): Bucket {
   return 'fatigued';
 }
 
-/** The moment an entry started: its first logged set, warmups included. */
+/** The moment an entry started: its first logged set, old warmups included. */
 export function entryStart(entry: Entry): string | undefined {
   let first: string | undefined;
   for (const s of entry.sets) if (first === undefined || s.loggedAt < first) first = s.loggedAt;

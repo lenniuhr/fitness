@@ -60,19 +60,18 @@ describe('order of sets', () => {
 });
 
 describe('prefill', () => {
-  it('copies last time including warmups, so repeating costs one tap per set', () => {
+  it('copies last time without the warmups of older versions, so repeating costs one tap per set', () => {
     const rows = prefillRows(basisOf(findLastTimes(history, 'bench', 'fresh', '2026-12-08T00:00:00.000Z')));
     expect(rows).toEqual([
-      { weight: 40, reps: 10, warmup: true },
-      { weight: 80, reps: 11, warmup: false },
-      { weight: 80, reps: 9, warmup: false },
-      { weight: 80, reps: 8, warmup: false },
+      { weight: 80, reps: 11 },
+      { weight: 80, reps: 9 },
+      { weight: 80, reps: 8 },
     ]);
   });
 
   it('offers three empty rows without history', () => {
     expect(prefillRows(undefined)).toHaveLength(3);
-    expect(prefillRows(undefined)[0]).toEqual({ weight: 0, reps: DEFAULT_REPS, warmup: false });
+    expect(prefillRows(undefined)[0]).toEqual({ weight: 0, reps: DEFAULT_REPS });
   });
 });
 

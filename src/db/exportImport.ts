@@ -41,13 +41,18 @@ const isDate = (v: unknown) => isText(v) && !Number.isNaN(Date.parse(v));
 const isListOf = (v: unknown, check: (item: unknown) => boolean) => Array.isArray(v) && v.every(check);
 const isOneOf = (v: unknown, list: readonly string[]) => isText(v) && list.includes(v);
 
-const isSet = (s: unknown) => isObject(s) && isText(s.id) && isNumber(s.weight) && isNumber(s.reps) && typeof s.warmup === 'boolean' && isDate(s.loggedAt);
-const isEntry = (e: unknown) => isObject(e) && isText(e.id) && isListOf(e.pool, isText) && (e.exerciseId === undefined || isText(e.exerciseId)) && isListOf(e.sets, isSet);
+const isOptionalText = (v: unknown) => v === undefined || isText(v);
+const isMachine = (m: unknown) => isObject(m) && isText(m.id) && isText(m.name);
+
+const isSet = (s: unknown) => isObject(s) && isText(s.id) && isNumber(s.weight) && isNumber(s.reps) && (s.warmup === undefined || typeof s.warmup === 'boolean') && isDate(s.loggedAt);
+const isEntry = (e: unknown) => isObject(e) && isText(e.id) && isListOf(e.pool, isText) && isOptionalText(e.exerciseId) && isOptionalText(e.machineId) && isListOf(e.sets, isSet);
+
+const isSlot = (s: unknown) => isObject(s) && isText(s.id) && isListOf(s.exerciseIds, isText) && (s.machines === undefined || (isObject(s.machines) && !Array.isArray(s.machines) && Object.values(s.machines).every(isText)));
 
 /** What the screens need from each record; anything less would break them after the import. */
 const CHECKS: Record<RecordStore, (r: Record<string, unknown>) => boolean> = {
-  exercises: (r) => isText(r.name) && isOneOf(r.primary, MUSCLES) && isListOf(r.secondary, (m) => isOneOf(m, MUSCLES)) && isOneOf(r.loadType, LOAD_TYPES),
-  templates: (r) => isText(r.name) && isNumber(r.order) && isListOf(r.slots, (s) => isObject(s) && isText(s.id) && isListOf(s.exerciseIds, isText)),
+  exercises: (r) => isText(r.name) && isOneOf(r.primary, MUSCLES) && isListOf(r.secondary, (m) => isOneOf(m, MUSCLES)) && isOneOf(r.loadType, LOAD_TYPES) && (r.machines === undefined || isListOf(r.machines, isMachine)),
+  templates: (r) => isText(r.name) && isNumber(r.order) && isListOf(r.slots, isSlot),
   workouts: (r) => isText(r.name) && isDate(r.startedAt) && (r.finishedAt === undefined || isDate(r.finishedAt)) && isListOf(r.entries, isEntry),
   bodyweight: (r) => isDate(r.date) && isNumber(r.kg),
 };
@@ -57,6 +62,7 @@ function readSettings(raw: Partial<Settings> | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...raw };
   if (!isNumber(s.defaultRestSec)) s.defaultRestSec = DEFAULT_SETTINGS.defaultRestSec;
   if (!Number.isInteger(s.workoutsPerWeek) || s.workoutsPerWeek < 1 || s.workoutsPerWeek > 7) s.workoutsPerWeek = DEFAULT_SETTINGS.workoutsPerWeek;
+  if (!isNumber(s.libraryVersion)) delete s.libraryVersion;
   if (!isOneOf(s.palette, PALETTE_IDS)) s.palette = DEFAULT_SETTINGS.palette;
   return s;
 }

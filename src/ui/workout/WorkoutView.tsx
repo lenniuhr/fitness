@@ -143,9 +143,9 @@ function WorkoutList() {
         <ExercisePicker
           title="Add exercise"
           onClose={() => setPicking(false)}
-          onPick={(ex) => {
+          onPick={(ex, machineId) => {
             setPicking(false);
-            scrollToEntry(addEntry(ex.id), true);
+            scrollToEntry(addEntry(ex.id, machineId), true);
           }}
         />
       )}

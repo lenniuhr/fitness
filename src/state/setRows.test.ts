@@ -61,6 +61,25 @@ describe('set rows of the running workout', () => {
   });
 });
 
+describe('a workout from before warmups were dropped', () => {
+  beforeEach(() => {
+    const [w] = workouts.value;
+    const warmup = { id: 'old', weight: 20, reps: 10, warmup: true, loggedAt: '2026-12-11T10:01:00.000Z' };
+    workouts.value = [{ ...w, entries: w.entries.map((e, i) => (i === 0 ? { ...e, sets: [warmup] } : e)) }];
+  });
+
+  it('shows only the real sets, and all of them', () => {
+    expect(rows(0).map((r) => r.setId)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('puts a set that is ticked late where its row is', () => {
+    [10, 20, 30].forEach((kg, n) => type(0, n, kg));
+    [0, 2, 1].forEach((n) => tick(0, n));
+    expect(now().entries[0].sets.filter((s) => !s.warmup).map((s) => s.weight)).toEqual([10, 20, 30]);
+    expect(rows(0).map((r) => r.weight)).toEqual([10, 20, 30]);
+  });
+});
+
 describe('the next set', () => {
   const next = () => {
     const n = nextRow(now());

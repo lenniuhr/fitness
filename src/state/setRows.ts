@@ -7,8 +7,9 @@
 import { batch, signal } from '@preact/signals';
 import { clock } from '../core/clock';
 import { entryStart, preFatigue } from '../core/fatigue';
+import { isOn, machineOf } from '../core/machines';
 import { bodyweightAt, DEFAULT_BODYWEIGHT } from '../core/levels';
-import { basisOf, bestPerSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf, type PrefillRow, type Reference } from '../core/suggest';
+import { basisOf, bestPerSet, DEFAULT_REPS, findLastTimes, prefillRows, sessionsOf, workingSets, type PrefillRow, type Reference } from '../core/suggest';
 import type { Entry, Exercise, SetLog, Workout } from '../core/types';
 import { activeWorkout, bodyweight, exercisesById, workouts } from './store';
 import { deleteSet, logSet, updateSet, type SetInput } from './workout';
@@ -19,18 +20,21 @@ export interface Row extends PrefillRow {
   setId?: string;
 }
 
-/** Rows the user changed, per entry and exercise. Until the app restarts; logged sets are in the database anyway. */
+/** Rows the user changed, per entry, exercise and machine. Until the app restarts; logged sets are in the database anyway. */
 const ownRows = signal<ReadonlyMap<string, Row[]>>(new Map());
 let addedRows = 0;
 
-const rowsKey = (entry: Entry) => `${entry.id}:${entry.exerciseId}`;
 const exerciseOf = (entry: Entry) => (entry.exerciseId ? exercisesById.value.get(entry.exerciseId) : undefined);
+const rowsKey = (entry: Entry) => {
+  const ex = exerciseOf(entry);
+  return `${entry.id}:${entry.exerciseId}:${(ex && machineOf(ex, entry.machineId)?.id) ?? ''}`;
+};
 const startOf = (entry: Entry) => entryStart(entry) ?? clock.nowIso();
 
 /** The session whose numbers the open rows start from. */
 export function basisFor(workout: Workout, entry: Entry, ex: Exercise): Reference | undefined {
   const { bucket } = preFatigue(workout, entry, ex, exercisesById.value);
-  return basisOf(findLastTimes(workouts.value, ex.id, bucket, startOf(entry), workout.id));
+  return basisOf(findLastTimes(workouts.value, ex.id, bucket, startOf(entry), workout.id, isOn(ex, entry.machineId)));
 }
 
 /** The "Previous" column: the recent best of each working set before this workout. */
@@ -38,7 +42,7 @@ export function previousSets(workout: Workout, entry: Entry, ex: Exercise): SetL
   const at = startOf(entry);
   const { bucket } = preFatigue(workout, entry, ex, exercisesById.value);
   const bodyLoad = ex.loadType === 'bodyweight' ? (bodyweightAt(bodyweight.value, at) ?? DEFAULT_BODYWEIGHT) : 0;
-  return bestPerSet(sessionsOf(workouts.value, ex.id, at, workout.id), bucket, bodyLoad);
+  return bestPerSet(sessionsOf(workouts.value, ex.id, at, workout.id, isOn(ex, entry.machineId)), bucket, bodyLoad);
 }
 
 /**
@@ -49,18 +53,19 @@ export function previousSets(workout: Workout, entry: Entry, ex: Exercise): SetL
 export function rowsOf(workout: Workout, entry: Entry): Row[] {
   const ex = exerciseOf(entry);
   if (!ex) return [];
-  const logged = (s: SetLog): Row => ({ key: s.id, setId: s.id, weight: s.weight, reps: s.reps, warmup: s.warmup });
+  const logged = (s: SetLog): Row => ({ key: s.id, setId: s.id, weight: s.weight, reps: s.reps });
+  const sets = workingSets(entry.sets);
   const own = ownRows.value.get(rowsKey(entry));
   // Every logged set must have a row; otherwise the memory is outdated (the
   // debug reset swaps the workout but keeps its ids) and would hide sets.
-  if (own && entry.sets.every((s) => own.some((r) => r.setId === s.id))) {
+  if (own && sets.every((s) => own.some((r) => r.setId === s.id))) {
     return own.map((r) => {
-      const set = r.setId ? entry.sets.find((s) => s.id === r.setId) : undefined;
+      const set = r.setId ? sets.find((s) => s.id === r.setId) : undefined;
       return set ? { ...logged(set), key: r.key } : { ...r, setId: undefined };
     });
   }
-  const open = prefillRows(basisFor(workout, entry, ex)).slice(entry.sets.length);
-  return [...entry.sets.map(logged), ...open.map((r, i) => ({ ...r, key: `prefill-${i}` }))];
+  const open = prefillRows(basisFor(workout, entry, ex)).slice(sets.length);
+  return [...sets.map(logged), ...open.map((r, i) => ({ ...r, key: `prefill-${i}` }))];
 }
 
 /** Changes the rows of one entry of the running workout. */
@@ -91,7 +96,7 @@ export function toggleRow(entryId: string, key: string) {
     const row = rows[i];
     if (!row) return rows;
     if (row.setId) deleteSet(entryId, row.setId);
-    const setId = row.setId ? undefined : logSet(entryId, row, rows.slice(0, i).filter((r) => r.setId).length);
+    const setId = row.setId ? undefined : logSet(entryId, row, rows.slice(0, i).findLast((r) => r.setId)?.setId);
     return rows.map((r) => (r === row ? { ...r, setId } : r));
   });
 }
@@ -105,11 +110,11 @@ export function removeRow(entryId: string, key: string) {
   );
 }
 
-/** Adds a working set that starts from the numbers of the last row. */
+/** Adds a set that starts from the numbers of the last row. */
 export function addRow(entryId: string) {
   change(entryId, (rows) => {
     const last = rows.at(-1);
-    return [...rows, { key: `added-${addedRows++}`, weight: last?.weight ?? 0, reps: last?.reps ?? DEFAULT_REPS, warmup: false }];
+    return [...rows, { key: `added-${addedRows++}`, weight: last?.weight ?? 0, reps: last?.reps ?? DEFAULT_REPS }];
   });
 }
 

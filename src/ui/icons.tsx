@@ -59,6 +59,21 @@ export const IconGrip = (p: P) => (
     <path d="M9 7h.01M15 7h.01M9 12h.01M15 12h.01M9 17h.01M15 17h.01" />
   </Svg>
 );
+export const IconDots = (p: P) => (
+  <Svg {...p} stroke-width={3.2}>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" />
+  </Svg>
+);
+export const IconSwap = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />
+  </Svg>
+);
+export const IconMachine = (p: P) => (
+  <Svg {...p}>
+    <path d="M5 4v16M19 4v16M5 8h14M12 8v5M9 13h6" />
+  </Svg>
+);
 export const IconGear = (p: P) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="3" />

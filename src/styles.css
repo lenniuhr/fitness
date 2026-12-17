@@ -335,20 +335,28 @@ button.list-row:active {
   height: 42px;
   margin-right: -14px;
 }
+/* An exercise with its machine below, tappable to change the machine. */
+.chip > .with-machine {
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 52px;
+  margin: 0 0 0 -14px;
+  padding: 6px 0 6px 14px;
+  text-align: left;
+}
+.details {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.details svg {
+  flex-shrink: 0;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.chips.scroll {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 -16px;
-  padding: 0 16px;
-}
-.chips.scroll::-webkit-scrollbar {
-  display: none;
 }
 
 .segmented {
@@ -566,6 +574,25 @@ button.list-row:active {
   font-weight: 600;
   line-height: 1.25;
 }
+/* Reaches into the padding, so the dots line up with the edge and stay easy to hit. */
+.menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -12px 0 -10px;
+  flex-shrink: 0;
+}
+/* Under the head in History, lined up with the name. */
+.machine-btn {
+  display: block;
+  min-height: 44px;
+  /* Up to the machine's name; the row stays large enough to tap. */
+  margin-top: -14px;
+  padding: 0 16px 0 72px;
+  text-align: left;
+}
 /* A slot still without an exercise: its options as one block of large rows. */
 .open-slot {
   padding: 14px 16px 16px;
@@ -703,20 +730,14 @@ button.list-row:active {
   white-space: nowrap;
   color: var(--muted);
 }
-/* The set number is a button (tap for warmup), so it gets a surface of its own. */
 .set-no {
   width: 40px;
   height: 44px;
-  border-radius: 10px;
-  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
   color: var(--muted);
-}
-.set-no:active {
-  background: var(--surface-2);
 }
 
 /* A ticked set fills its whole row, so progress reads without looking for the
@@ -728,7 +749,6 @@ button.list-row:active {
   background: var(--accent-row);
 }
 .set-row.logged .set-no {
-  background: none;
   color: var(--text);
 }
 .set-row.logged .prev {

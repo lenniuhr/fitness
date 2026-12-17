@@ -6,14 +6,14 @@
 
 import { entryStart } from './fatigue';
 import { epley, WINDOW_MS } from './levels';
-import type { Bucket, SetLog, Workout } from './types';
+import type { Bucket, Entry, SetLog, Workout } from './types';
 
 export interface Reference {
   workoutId: string;
   /** When the exercise was done in that session (its first set). */
   at: string;
   bucket: Bucket;
-  /** All sets of that entry in list order, warmups included and flagged. */
+  /** All sets of that entry in list order, old warmups included and flagged. */
   sets: SetLog[];
 }
 
@@ -28,14 +28,15 @@ export function workingSets(sets: SetLog[]): SetLog[] {
 
 /**
  * Every session of an exercise, newest first. Only entries with at least one
- * working set count, and only those that started before `beforeIso`.
+ * working set count, and only those that started before `beforeIso`. `where`
+ * narrows them further, to one machine.
  */
-export function sessionsOf(workouts: Workout[], exerciseId: string, beforeIso: string, excludeWorkoutId?: string): Reference[] {
+export function sessionsOf(workouts: Workout[], exerciseId: string, beforeIso: string, excludeWorkoutId?: string, where: (e: Entry) => boolean = () => true): Reference[] {
   const refs: Reference[] = [];
   for (const w of workouts) {
     if (w.id === excludeWorkoutId) continue;
     for (const e of w.entries) {
-      if (e.exerciseId !== exerciseId || workingSets(e.sets).length === 0) continue;
+      if (e.exerciseId !== exerciseId || workingSets(e.sets).length === 0 || !where(e)) continue;
       const at = entryStart(e);
       if (!at || at >= beforeIso) continue;
       refs.push({ workoutId: w.id, at, bucket: e.fatigueBucket ?? 'fresh', sets: e.sets });
@@ -51,8 +52,9 @@ export function findLastTimes(
   bucket: Bucket,
   beforeIso: string,
   excludeWorkoutId?: string,
+  where?: (e: Entry) => boolean,
 ): LastTimes {
-  const refs = sessionsOf(workouts, exerciseId, beforeIso, excludeWorkoutId);
+  const refs = sessionsOf(workouts, exerciseId, beforeIso, excludeWorkoutId, where);
   return { anywhere: refs[0], sameBucket: refs.find((r) => r.bucket === bucket) };
 }
 
@@ -67,17 +69,16 @@ export const DEFAULT_REPS = 8;
 export interface PrefillRow {
   weight: number;
   reps: number;
-  warmup: boolean;
 }
 
 /**
  * Rows to show before the first set. Repeating last time must cost one tap per
- * set, so last time's numbers are copied as they were, warmups included. With
- * no history, three empty working rows.
+ * set, so last time's numbers are copied as they were. With no history, three
+ * empty rows.
  */
 export function prefillRows(basis: Reference | undefined, defaultSets = 3): PrefillRow[] {
-  if (!basis) return Array.from({ length: defaultSets }, () => ({ weight: 0, reps: DEFAULT_REPS, warmup: false }));
-  return basis.sets.map((s) => ({ weight: s.weight, reps: s.reps, warmup: s.warmup }));
+  if (!basis) return Array.from({ length: defaultSets }, () => ({ weight: 0, reps: DEFAULT_REPS }));
+  return workingSets(basis.sets).map((s) => ({ weight: s.weight, reps: s.reps }));
 }
 
 export type SetComparison = 'better' | 'same' | 'worse' | 'new';

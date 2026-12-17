@@ -4,9 +4,17 @@
 import { clock } from '../core/clock';
 import { newId } from '../core/ids';
 import { moved } from '../core/order';
-import type { Entry, SetLog, Template, Workout } from '../core/types';
+import type { Entry, SetLog, Slot, Template, Workout } from '../core/types';
+import { machineOf } from '../core/machines';
+import { defaultMachine } from './machines';
 import { startRest, stopRest } from './rest';
-import { activeWorkout, deleteWorkout, saveWorkout, settings, workouts } from './store';
+import { activeWorkout, deleteWorkout, exercisesById, saveWorkout, settings, templates, workouts } from './store';
+
+/** The machine the routine names for an exercise, else the usual one. */
+function plannedMachine(slot: Slot | undefined, exerciseId: string): string | undefined {
+  const ex = exercisesById.value.get(exerciseId);
+  return ex && (machineOf(ex, slot?.machines?.[exerciseId])?.id ?? defaultMachine(ex));
+}
 
 export function startWorkout(template?: Template): Workout {
   const existing = activeWorkout.value;
@@ -22,7 +30,7 @@ export function startWorkout(template?: Template): Workout {
       pool: [...slot.exerciseIds],
       // A pool of one needs no choice; larger pools wait for a pick, because the
       // choice depends on which station is free today.
-      exerciseId: slot.exerciseIds.length === 1 ? slot.exerciseIds[0] : undefined,
+      ...(slot.exerciseIds.length === 1 ? { exerciseId: slot.exerciseIds[0], machineId: plannedMachine(slot, slot.exerciseIds[0]) } : {}),
       restSec: slot.restSec,
       sets: [],
     })),
@@ -40,9 +48,20 @@ function updateEntry(entryId: string, fn: (e: Entry) => Entry) {
   update((w) => ({ ...w, entries: w.entries.map((e) => (e.id === entryId ? fn(e) : e)) }));
 }
 
-/** Swapping is only allowed before the first set, so logged sets keep their exercise. */
-export function pickExercise(entryId: string, exerciseId: string) {
-  updateEntry(entryId, (e) => (e.sets.length > 0 ? e : { ...e, exerciseId }));
+/** The place in the routine an entry came from. */
+const slotOf = (entry: Entry) => templates.value.find((t) => t.id === activeWorkout.value?.templateId)?.slots.find((s) => s.id === entry.slotId);
+
+/**
+ * Swapping is only allowed before the first set, so logged sets keep their
+ * exercise. Without a machine, the one from the routine is taken.
+ */
+export function pickExercise(entryId: string, exerciseId: string, machineId?: string) {
+  updateEntry(entryId, (e) => (e.sets.length > 0 ? e : { ...e, exerciseId, machineId: machineId ?? plannedMachine(slotOf(e), exerciseId) }));
+}
+
+/** Changes the machine for this workout only. Also after a set is ticked: then it corrects a wrong choice, and the sets go along. */
+export function pickMachine(entryId: string, machineId?: string) {
+  updateEntry(entryId, (e) => ({ ...e, machineId }));
 }
 
 export function moveEntry(from: number, to: number) {
@@ -50,11 +69,11 @@ export function moveEntry(from: number, to: number) {
 }
 
 /** Adds an exercise that is not in the routine, at the end of the list. */
-export function addEntry(exerciseId: string): string {
+export function addEntry(exerciseId: string, machineId?: string): string {
   const id = newId();
   update((w) => ({
     ...w,
-    entries: [...w.entries, { id, pool: [exerciseId], exerciseId, sets: [] }],
+    entries: [...w.entries, { id, pool: [exerciseId], exerciseId, machineId: machineId ?? plannedMachine(undefined, exerciseId), sets: [] }],
   }));
   return id;
 }
@@ -67,19 +86,21 @@ export function removeEntry(entryId: string) {
 export interface SetInput {
   weight: number;
   reps: number;
-  warmup: boolean;
 }
 
 /**
- * Logs one set and starts the rest timer. `position` is its place among the
- * logged sets, so a set that is ticked late still lands where its row is.
+ * Logs one set and starts the rest timer. `afterSetId` is the logged set above
+ * it, so a set that is ticked late still lands where its row is.
  * Returns the id of the new set, so the row that was ticked can point at it.
  */
-export function logSet(entryId: string, input: SetInput, position: number): string | undefined {
+export function logSet(entryId: string, input: SetInput, afterSetId?: string): string | undefined {
   const entry = activeWorkout.value?.entries.find((e) => e.id === entryId);
   if (!entry?.exerciseId) return undefined;
-  const set: SetLog = { id: newId(), weight: input.weight, reps: input.reps, warmup: input.warmup, loggedAt: clock.nowIso() };
-  updateEntry(entryId, (e) => ({ ...e, sets: [...e.sets.slice(0, position), set, ...e.sets.slice(position)] }));
+  const set: SetLog = { id: newId(), weight: input.weight, reps: input.reps, loggedAt: clock.nowIso() };
+  updateEntry(entryId, (e) => {
+    const position = e.sets.findIndex((s) => s.id === afterSetId) + 1;
+    return { ...e, sets: [...e.sets.slice(0, position), set, ...e.sets.slice(position)] };
+  });
   startRest(entry.restSec ?? settings.value.defaultRestSec);
   return set.id;
 }

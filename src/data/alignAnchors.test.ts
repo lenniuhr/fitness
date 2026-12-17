@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { anchorExercises, STANDARDS, tierLoads } from '../core/levels';
-import { ANCHORS, type Exercise } from '../core/types';
-import { addRearDelts, alignAnchors } from './alignAnchors';
+import { ANCHORS, DEFAULT_SETTINGS, type Exercise } from '../core/types';
+import { addRearDelts, alignAnchors, alignLibrary } from './alignAnchors';
 import { seedExercises } from './seedExercises';
 
 const NOW = '2026-12-16T12:00:00.000Z';
@@ -55,6 +55,45 @@ describe('rear delts in a stored library', () => {
 
   it('does not bring back a face pull the user deleted', () => {
     expect(addRearDelts(before().filter((e) => e.id !== 'ex-face-pull'), NOW).map((e) => e.id)).toEqual(['ex-rear-delt-fly-machine']);
+  });
+});
+
+describe('a library that already got its update', () => {
+  const updated = { ...DEFAULT_SETTINGS, libraryVersion: 2 };
+  const withoutRearDelts = () => seedExercises(OLD).filter((e) => e.primary !== 'rearDelts');
+
+  it('is updated once, and remembers it', () => {
+    const exercises = withoutRearDelts().filter((e) => e.primary !== 'lowerBack');
+    const { changed, settings } = alignLibrary({ exercises, settings: DEFAULT_SETTINGS }, NOW);
+    expect(changed.map((e) => e.id)).toEqual(['ex-rear-delt-fly-machine', 'ex-back-extension', 'ex-back-extension-machine']);
+    expect(settings).toEqual(updated);
+  });
+
+  it('gets nothing back when the user deletes every rear delt exercise', () => {
+    expect(alignLibrary({ exercises: withoutRearDelts(), settings: updated }, NOW)).toEqual({ changed: [], settings: updated });
+  });
+
+  it('keeps a face pull the user set back to the upper back', () => {
+    const exercises = [...withoutRearDelts(), { ...seedExercises(OLD).find((e) => e.id === 'ex-face-pull')!, primary: 'upperBack' as const, secondary: [] }];
+    expect(alignLibrary({ exercises, settings: updated }, NOW).changed).toEqual([]);
+  });
+
+  it('gets only the back extensions when it already has its rear delts', () => {
+    const exercises = withoutRearDelts().filter((e) => e.primary !== 'lowerBack');
+    const { changed } = alignLibrary({ exercises, settings: { ...updated, libraryVersion: 1 } }, NOW);
+    expect(changed.map((e) => e.id)).toEqual(['ex-back-extension', 'ex-back-extension-machine']);
+  });
+
+  it('gets no second back extension when the user already made one', () => {
+    const own: Exercise = { id: 'own', name: 'lower back extension ', primary: 'lowerBack', secondary: [], loadType: 'machine', createdAt: OLD };
+    const exercises = [...seedExercises(OLD).filter((e) => e.primary !== 'lowerBack'), own];
+    const { changed } = alignLibrary({ exercises, settings: { ...updated, libraryVersion: 1 } }, NOW);
+    expect(changed.map((e) => e.id)).toEqual(['ex-back-extension-machine']);
+  });
+
+  it('still gets anchor lifts that are missing', () => {
+    const exercises = seedExercises(OLD).filter((e) => e.anchor !== 'triceps');
+    expect(alignLibrary({ exercises, settings: updated }, NOW).changed.map((e) => e.anchor)).toEqual(['triceps']);
   });
 });
 

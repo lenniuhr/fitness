@@ -151,10 +151,15 @@ export async function loadProfile(id: string, generate?: () => Snapshot): Promis
     }
   }
   const loaded = await db.loadAll();
-  const moved = alignLibrary(loaded.exercises, clock.nowIso());
-  if (moved.length) {
-    await db.putMany('exercises', moved);
-    loaded.exercises = moved.reduce(upsertById, loaded.exercises);
+  const { changed, settings: aligned } = alignLibrary(loaded, clock.nowIso());
+  if (changed.length) {
+    await db.putMany('exercises', changed);
+    loaded.exercises = changed.reduce(upsertById, loaded.exercises);
+  }
+  // Only after the exercises are saved, so an interrupted update runs again.
+  if (aligned !== loaded.settings) {
+    await db.setMeta('settings', aligned);
+    loaded.settings = aligned;
   }
   apply(loaded);
   if (debugEnabled.value) safeSet(PROFILE_KEY, id);
@@ -187,7 +192,8 @@ export function snapshot(): Snapshot {
 export async function replaceProfileData(data: Snapshot): Promise<void> {
   if (!db) throw new Error('No profile is open.');
   // A backup can be older than the current anchor lifts and muscles.
-  const snap = { ...data, exercises: alignLibrary(data.exercises, clock.nowIso()).reduce(upsertById, data.exercises) };
+  const { changed, settings: aligned } = alignLibrary(data, clock.nowIso());
+  const snap = { ...data, exercises: changed.reduce(upsertById, data.exercises), settings: aligned };
   await db.replaceAll(snap);
   apply(snap);
 }

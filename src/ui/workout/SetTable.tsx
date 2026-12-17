@@ -6,22 +6,32 @@ import { fmtSet } from '../../core/format';
 import { MUSCLE_LABELS, type Bucket, type Exercise, type SetLog } from '../../core/types';
 import type { SetInput } from '../../state/workout';
 import { Battery } from '../Battery';
+import { machineOf } from '../../core/machines';
 import { BodyIcon } from '../BodyIcon';
 import { NumberField } from '../components';
-import { IconPlus } from '../icons';
+import { IconDots, IconPlus } from '../icons';
 
-/** Icon, name, the user's own details (else the muscle) and how tired the muscles were. */
-export function EntryHead(props: { ex?: Exercise; bucket?: Bucket }) {
+/**
+ * Icon, name, machine and the user's own details (else the muscle), and how
+ * tired the muscles were. In the running workout the dots open its menu.
+ */
+export function EntryHead(props: { ex?: Exercise; machineId?: string; bucket?: Bucket; onMenu?: () => void }) {
   const { ex, bucket } = props;
+  const details = ex && [machineOf(ex, props.machineId)?.name, ex.note].filter(Boolean).join(' · ');
   return (
     <div class="entry-head">
       {ex ? <BodyIcon primary={ex.primary} secondary={ex.secondary} size={44} /> : <span class="icon-placeholder" />}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div class="name">{ex?.name ?? 'Unknown exercise'}</div>
-        {ex && <div class="small muted">{ex.note ?? MUSCLE_LABELS[ex.primary]}</div>}
+        {ex && <div class="small muted">{details || MUSCLE_LABELS[ex.primary]}</div>}
       </div>
       {/* Explains why "Previous" can be below the best of a day with a full battery. */}
       {bucket && <Battery bucket={bucket} />}
+      {props.onMenu && (
+        <button class="menu-btn muted" onClick={props.onMenu} aria-label={`Options for ${ex?.name}`}>
+          <IconDots size={22} />
+        </button>
+      )}
     </div>
   );
 }
@@ -44,15 +54,11 @@ export function SetTable(props: { withCheck?: boolean; children: ComponentChildr
   );
 }
 
-/**
- * One set. Tapping the number at the left switches between working set and
- * warmup ("W"), so no extra button is needed for that.
- */
+/** One set: its number, the numbers to beat, and the fields for today. */
 export function SetRow(props: {
   ex?: Exercise;
   set: SetInput;
-  /** Counts the working sets; null for a warmup. */
-  no: number | null;
+  no: number;
   previous?: SetLog;
   state?: 'logged' | 'next';
   onChange: (patch: Partial<SetInput>) => void;
@@ -62,14 +68,7 @@ export function SetRow(props: {
   const { set, no, previous, onChange } = props;
   return (
     <div class={`set-row ${props.state ?? ''}`}>
-      <button
-        class={`set-no ${no === null ? 'w' : ''}`}
-        onClick={() => onChange({ warmup: !set.warmup })}
-        aria-pressed={no === null}
-        aria-label={no === null ? 'Warmup set' : `Set ${no}, tap for warmup`}
-      >
-        <span class="num">{no ?? 'W'}</span>
-      </button>
+      <span class="set-no num">{no}</span>
       <span class="prev num">{previous ? fmtSet(previous.weight, previous.reps) : '–'}</span>
       {/* Assisted bodyweight lifts are logged as negative weight; everything else starts at 0. */}
       <NumberField label="Weight" value={set.weight} min={props.ex?.loadType === 'bodyweight' ? -150 : 0} onChange={(weight) => onChange({ weight })} />
@@ -77,10 +76,4 @@ export function SetRow(props: {
       {props.children}
     </div>
   );
-}
-
-/** The number of each row: working sets count 1, 2, 3, warmups have none. */
-export function setNumbers(sets: { warmup: boolean }[]): (number | null)[] {
-  let n = 0;
-  return sets.map((s) => (s.warmup ? null : ++n));
 }

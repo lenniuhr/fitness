@@ -1,33 +1,43 @@
 // Routine editor: name, and per slot the exercise pool and an optional rest
-// time. Slots are dragged to reorder and swiped left to remove. Changes save as
+// time. A machine exercise also says which machine to use. Slots are dragged to reorder and swiped left to remove. Changes save as
 // they are made.
 
 import { useState } from 'preact/hooks';
 import { newId } from '../../core/ids';
 import { fmtClock } from '../../core/format';
 import { moved } from '../../core/order';
+import { canSplit, machineOf } from '../../core/machines';
 import type { Slot, Template } from '../../core/types';
+import { defaultMachine } from '../../state/machines';
 import { pop } from '../../state/nav';
 import { deleteTemplate, exercisesById, saveTemplate, settings, templates } from '../../state/store';
 import { ConfirmButton, Header, RestStepper, Screen, Sheet } from '../components';
 import { DragList } from '../DragList';
 import { ExercisePicker } from '../ExercisePicker';
-import { IconClose, IconGrip, IconPlus } from '../icons';
+import { IconClose, IconDown, IconGrip, IconPlus } from '../icons';
+import { MachineSheet } from '../MachineSheet';
 import { SwipeRow } from '../SwipeRow';
 
 export function TemplateEditor(props: { id: string }) {
   const t = templates.value.find((x) => x.id === props.id);
   const [pickingFor, setPickingFor] = useState<string | null>(null);
   const [restFor, setRestFor] = useState<string | null>(null);
+  const [machineFor, setMachineFor] = useState<{ slotId: string; exerciseId: string } | null>(null);
   if (!t) return <Header back title="Routine" />;
 
   const save = (next: Template) => saveTemplate(next);
-  const updateSlot = (slotId: string, patch: Partial<Slot>) => save({ ...t, slots: t.slots.map((s) => (s.id === slotId ? { ...s, ...patch } : s)) });
+  const updateSlot = (slotId: string, patch: Partial<Slot>) => {
+    // The stored one, because adding a machine can just have changed other slots.
+    const latest = templates.value.find((x) => x.id === t.id) ?? t;
+    save({ ...latest, slots: latest.slots.map((s) => (s.id === slotId ? { ...s, ...patch } : s)) });
+  };
   const addSlot = () => save({ ...t, slots: [...t.slots, { id: newId(), exerciseIds: [] }] });
   const moveSlot = (from: number, to: number) => save({ ...t, slots: moved(t.slots, from, to) });
 
   const pickingSlot = t.slots.find((s) => s.id === pickingFor);
   const restSlot = t.slots.find((s) => s.id === restFor);
+  const machineSlot = t.slots.find((s) => s.id === machineFor?.slotId);
+  const machineExercise = machineFor ? exercisesById.value.get(machineFor.exerciseId) : undefined;
   const defaultRest = settings.value.defaultRestSec;
   return (
     <Screen back title={t.name}>
@@ -53,14 +63,27 @@ export function TemplateEditor(props: { id: string }) {
                   </button>
                 </div>
                 <div class="chips">
-                  {slot.exerciseIds.map((id) => (
-                    <span key={id} class="chip">
-                      {exercisesById.value.get(id)?.name ?? 'Unknown'}
-                      <button class="danger" aria-label="Remove from slot" onClick={() => updateSlot(slot.id, { exerciseIds: slot.exerciseIds.filter((x) => x !== id) })}>
-                        <IconClose size={16} />
-                      </button>
-                    </span>
-                  ))}
+                  {slot.exerciseIds.map((id) => {
+                    const ex = exercisesById.value.get(id);
+                    return (
+                      <span key={id} class="chip">
+                        {ex && canSplit(ex) ? (
+                          <button class="with-machine" onClick={() => setMachineFor({ slotId: slot.id, exerciseId: id })}>
+                            <span>{ex.name}</span>
+                            <span class="details small muted">
+                              <span>{machineOf(ex, slot.machines?.[id] ?? defaultMachine(ex))?.name ?? 'Machine'}</span>
+                              <IconDown size={14} />
+                            </span>
+                          </button>
+                        ) : (
+                          (ex?.name ?? 'Unknown')
+                        )}
+                        <button class="danger" aria-label="Remove from slot" onClick={() => updateSlot(slot.id, { exerciseIds: slot.exerciseIds.filter((x) => x !== id) })}>
+                          <IconClose size={16} />
+                        </button>
+                      </span>
+                    );
+                  })}
                   <button class="chip" onClick={() => setPickingFor(slot.id)}>
                     <IconPlus size={14} /> Exercise
                   </button>
@@ -106,9 +129,24 @@ export function TemplateEditor(props: { id: string }) {
           title={`Add to slot ${t.slots.indexOf(pickingSlot) + 1}`}
           exclude={pickingSlot.exerciseIds}
           onClose={() => setPickingFor(null)}
-          onPick={(ex) => {
-            updateSlot(pickingSlot.id, { exerciseIds: [...pickingSlot.exerciseIds, ex.id] });
+          onPick={(ex, machineId) => {
+            updateSlot(pickingSlot.id, {
+              exerciseIds: [...pickingSlot.exerciseIds, ex.id],
+              ...(machineId ? { machines: { ...pickingSlot.machines, [ex.id]: machineId } } : {}),
+            });
             setPickingFor(null);
+          }}
+        />
+      )}
+      {machineSlot && machineExercise && (
+        <MachineSheet
+          ex={machineExercise}
+          machineId={machineSlot.machines?.[machineExercise.id] ?? defaultMachine(machineExercise)}
+          onClose={() => setMachineFor(null)}
+          onPick={(machineId) => {
+            const { [machineExercise.id]: _before, ...others } = machineSlot.machines ?? {};
+            updateSlot(machineSlot.id, { machines: machineId ? { ...others, [machineExercise.id]: machineId } : others });
+            setMachineFor(null);
           }}
         />
       )}

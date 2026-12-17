@@ -69,6 +69,12 @@ export const BUCKET_LABELS: Record<Bucket, string> = {
   fatigued: 'Battery low: these muscles already worked a lot in this workout',
 };
 
+/** One of several machines an exercise is done on, such as "Technogym" or the name of a gym. */
+export interface Machine {
+  id: string;
+  name: string;
+}
+
 export interface Exercise {
   id: string;
   name: string;
@@ -78,8 +84,10 @@ export interface Exercise {
   loadType: LoadType;
   /** Set only on the eight anchor lifts, which are locked in the editor. */
   anchor?: AnchorId;
-  /** Free text, such as the machine's brand or the gym. */
+  /** Free text, such as the seat height. */
   note?: string;
+  /** Absent until the user adds one, see core/machines.ts. */
+  machines?: Machine[];
   createdAt: string;
 }
 
@@ -87,6 +95,8 @@ export interface Slot {
   id: string;
   /** Pool of allowed exercises; the same exercise may sit in several pools. */
   exerciseIds: string[];
+  /** The machine to use, by exercise id. */
+  machines?: Record<string, string>;
   /** Overrides the default rest time when set. */
   restSec?: number;
 }
@@ -105,7 +115,8 @@ export interface SetLog {
   weight: number;
   /** Full reps only. */
   reps: number;
-  warmup: boolean;
+  /** Only in data from older versions: warmups are no longer logged, and old ones are neither shown nor counted. */
+  warmup?: boolean;
   loggedAt: string;
 }
 
@@ -121,6 +132,7 @@ export interface Entry {
   slotId?: string;
   pool: string[];
   exerciseId?: string;
+  machineId?: string;
   restSec?: number;
   /** Pre-fatigue score and bucket, see fatigue.ts. Taken again on loading. */
   fatigueScore?: number;
@@ -154,6 +166,8 @@ export interface Settings {
   /** How many workouts a week needs to feed the training buff, 1 to 7. */
   workoutsPerWeek: number;
   palette: PaletteId;
+  /** Which one-time updates the exercise library already got, see data/alignAnchors.ts. Absent before the first one. */
+  libraryVersion?: number;
   /** When the last JSON export was made, shown in Settings as a nudge to back up. */
   lastExportAt?: string;
 }

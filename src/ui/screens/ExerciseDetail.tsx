@@ -1,11 +1,14 @@
 // Exercise detail, reachable from anywhere: the full body figure, a chart of
 // the best set per session, and every session's sets with its fatigue state.
 
+import { useState } from 'preact/hooks';
 import { entryStart } from '../../core/fatigue';
 import { fmtDate, fmtKg, fmtSet } from '../../core/format';
 import { ANCHOR_LABELS, bodyweightAt, epley } from '../../core/levels';
+import { isOn, machineOf } from '../../core/machines';
 import { workingSets } from '../../core/suggest';
 import { LOAD_TYPE_LABELS, MUSCLE_LABELS } from '../../core/types';
+import { machineChoices, moveOpenSets } from '../../state/machines';
 import { push } from '../../state/nav';
 import { bodyweight, exercisesById, finishedWorkouts, inspectMode } from '../../state/store';
 import { Battery } from '../Battery';
@@ -13,15 +16,23 @@ import { BodyIcon } from '../BodyIcon';
 import { LineChart, type ChartPoint } from '../Chart';
 import { Header, Screen } from '../components';
 import { IconEdit } from '../icons';
+import { MachineSheet } from '../MachineSheet';
 
 export function ExerciseDetail(props: { id: string }) {
   const ex = exercisesById.value.get(props.id);
+  const [picked, setPicked] = useState<{ id?: string }>();
+  const [moving, setMoving] = useState(false);
   if (!ex) return <Header back title="Exercise" />;
 
   // Finished ones only: the running workout is changed in its own cards.
-  const sessions = finishedWorkouts.value
+  const all = finishedWorkouts.value
     .flatMap((w) => w.entries.filter((e) => e.exerciseId === ex.id && workingSets(e.sets).length > 0).map((e) => ({ w, e, at: entryStart(e) ?? w.startedAt })))
     .sort((a, b) => (a.at < b.at ? 1 : -1));
+  // One machine at a time, because their weights are not comparable; first the one used last.
+  const machine = machineOf(ex, picked ? picked.id : all[0]?.e.machineId);
+  const choices = machineChoices(ex);
+  const onMachine = isOn(ex, machine?.id);
+  const sessions = all.filter(({ e }) => onMachine(e));
 
   // Best set per session by estimated 1RM. Bodyweight lifts count the body too,
   // otherwise an unweighted pull-up would chart as zero.
@@ -73,6 +84,35 @@ export function ExerciseDetail(props: { id: string }) {
           {ex.anchor && <span class="badge">ANCHOR · {ANCHOR_LABELS[ex.anchor].toUpperCase()}</span>}
         </div>
       </div>
+
+      {choices.length > 1 && (
+        <div class="pad chips" style={{ paddingTop: 16 }}>
+          {choices.map((m) => (
+            <button key={m.id ?? ''} class={`chip ${m.id === machine?.id ? 'on' : ''}`} onClick={() => setPicked(m)} aria-pressed={m.id === machine?.id}>
+              {m.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {choices.length > 1 && !machine && (
+        <div class="pad" style={{ paddingTop: 12 }}>
+          <button class="btn block" onClick={() => setMoving(true)}>
+            Move these workouts to a machine
+          </button>
+        </div>
+      )}
+      {moving && (
+        <MachineSheet
+          ex={ex}
+          forOpenSets
+          onClose={() => setMoving(false)}
+          onPick={(id) => {
+            if (id) moveOpenSets(ex.id, id);
+            setPicked({ id });
+            setMoving(false);
+          }}
+        />
+      )}
 
       <div class="section-label">Best set, estimated 1RM ({ex.loadType === 'bodyweight' ? 'incl. bodyweight' : 'kg'})</div>
       <div class="pad">

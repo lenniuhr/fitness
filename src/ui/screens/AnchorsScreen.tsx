@@ -68,7 +68,7 @@ export function AnchorsScreen() {
       </div>
       <div class="pad small muted" style={{ marginTop: 16 }}>
         Levels use the best set of each anchor's last 8 weeks of training against Strength Level's standards for men at your bodyweight.
-        Warmups and sets above 12 reps do not count.
+        Sets above 12 reps do not count.
       </div>
     </Screen>
   );

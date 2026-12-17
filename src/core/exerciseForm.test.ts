@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyExerciseForm, type ExerciseForm } from './exerciseForm';
 import type { Exercise } from './types';
 
-const form = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({ name: 'Chest Press', primary: 'chest', secondary: ['triceps'], loadType: 'machine', note: '', ...over });
+const form = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({ name: 'Chest Press', primary: 'chest', secondary: ['triceps'], loadType: 'machine', note: '', machines: [], ...over });
 const fresh = { id: 'new-id', createdAt: '2026-12-14T10:00:00.000Z' };
 
 describe('exercise form', () => {
@@ -34,7 +34,12 @@ describe('exercise form', () => {
     expect(saved.createdAt).toBe('2026-01-01T00:00:00.000Z');
   });
 
-  it('changes only name and note of an anchor lift', () => {
+  it('keeps the machines, and stores none for an exercise without them', () => {
+    expect(applyExerciseForm(form({ machines: [{ id: 'm', name: ' Gym80 ' }] }), undefined, fresh).machines).toEqual([{ id: 'm', name: 'Gym80' }]);
+    expect('machines' in applyExerciseForm(form(), undefined, fresh)).toBe(false);
+  });
+
+  it('changes only name, note and machines of an anchor lift', () => {
     const anchor: Exercise = { id: 'a1', name: 'Barbell Bench Press', primary: 'chest', secondary: ['triceps'], loadType: 'barbell', anchor: 'chest', createdAt: '2026-01-01T00:00:00.000Z' };
     const saved = applyExerciseForm(form({ name: 'Bench', primary: 'quads', secondary: [], loadType: 'machine', note: 'rack 2' }), anchor, fresh);
     expect(saved).toEqual({ ...anchor, name: 'Bench', note: 'rack 2' });
