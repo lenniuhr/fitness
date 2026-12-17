@@ -45,6 +45,8 @@ body {
   inset: 0;
   display: flex;
   flex-direction: column;
+  /* iOS draws a fade over the top edge unless a solid colour reaches it. */
+  background-color: var(--bg, #0a0c11);
 }
 
 button,
@@ -136,6 +138,13 @@ button:disabled {
   text-overflow: ellipsis;
 }
 
+/* The same place in every tab, in line with the content. */
+.header .title.root {
+  padding-left: 8px;
+  font-weight: 700;
+  text-align: left;
+}
+
 .header .side {
   min-width: 72px;
   display: flex;
@@ -175,6 +184,25 @@ button:disabled {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
+}
+/* A section label with an action on its right. */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.section-head .section-label {
+  margin-block: 0;
+}
+.section-head button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .pad {
@@ -1099,6 +1127,43 @@ button.list-row:active {
   justify-content: center;
   padding: 8px 0 4px;
 }
+/* The eight muscles below the main level. */
+.muscle-levels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 4px;
+  padding: 18px 10px 20px;
+}
+.muscle-levels button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+}
+.muscle-levels b {
+  margin-top: -8px;
+  font-size: 17px;
+}
+
+.week-chart {
+  padding: 10px 16px 0;
+}
+.week-chart b {
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.week-chart svg {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  touch-action: pan-y;
+}
+.week-chart text {
+  font-size: 11px;
+  fill: var(--muted);
+}
+
 .emblem-level {
   font-size: 28px;
   font-weight: 750;
@@ -1174,21 +1239,27 @@ button.list-row:active {
   border-radius: 2px;
 }
 
-.template-card {
+.routine {
   display: flex;
   align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 18px 16px;
+  min-height: 76px;
+  padding-right: 4px;
   border-bottom: 1px solid var(--line);
+}
+.routine .main {
+  flex: 1;
+  min-width: 0;
+  min-height: 76px;
+  padding: 0 12px 0 16px;
   text-align: left;
 }
-.template-card:active {
-  background: var(--surface);
-}
-.template-card .name {
-  font-size: 19px;
+.routine .name {
+  font-size: 18px;
   font-weight: 700;
+}
+.routine .btn {
+  min-height: 44px;
+  padding: 0 18px;
 }
 
 /* One neutral colour for every state: the charge already tells them apart, and

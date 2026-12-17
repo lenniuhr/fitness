@@ -90,15 +90,15 @@ export const IconTrain = (p: P) => (
     <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
   </Svg>
 );
-export const IconHistory = (p: P) => (
+export const IconHome = (p: P) => (
   <Svg {...p}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7.5V12l3 2" />
+    <path d="M4 11l8-7 8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z" />
   </Svg>
 );
-export const IconPlan = (p: P) => (
+export const IconProfile = (p: P) => (
   <Svg {...p}>
-    <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />
   </Svg>
 );
 export const IconEdit = (p: P) => (

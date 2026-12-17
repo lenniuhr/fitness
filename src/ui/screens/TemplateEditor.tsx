@@ -90,7 +90,7 @@ export function TemplateEditor(props: { id: string }) {
             pop();
           }}
         />
-        <div class="small muted">Deleting a routine keeps every finished workout in History.</div>
+        <div class="small muted">Deleting a routine keeps every finished workout in your profile.</div>
       </div>
       {adding && (
         <ExercisePicker

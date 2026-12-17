@@ -9,7 +9,9 @@
     <!-- iOS only treats a home-screen web app as standalone with these tags. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- No apple-mobile-web-app-status-bar-style: with "black-translucent", iOS 26
+         draws a dark fade over the top that the page cannot turn off. iOS reads
+         this only when the app is added to the Home Screen. -->
     <meta name="apple-mobile-web-app-title" content="Fitness" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />

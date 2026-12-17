@@ -106,7 +106,7 @@ function BuffBadge(props: { buff: Buff; goal: number }) {
   );
 }
 
-/** The main level on the Train screen, large enough to show the frame as bevelled metal. */
+/** The main level on the Home screen, large enough to show the frame as bevelled metal. */
 export function LevelEmblem(props: { level: number; strength: number; buff: Buff; goal: number }) {
   const rank = rankIndex(props.level);
   const [base, shade, light] = RANK_COLOURS[rank];

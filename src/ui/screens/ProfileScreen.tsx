@@ -1,16 +1,22 @@
-// History: the finished workouts by date, each editable afterwards. "Finish"
-// ends here too, with the new workout sliding into the list. The history of one
-// exercise is in its details, under Plan.
+// Profile: the workout time per week, and below it the finished workouts by
+// date, each editable afterwards. "Finish" ends here too, with the new workout
+// sliding into the list. The history of one exercise is in its details.
 
 import { fmtDate, fmtMinutes } from '../../core/format';
 import { arrivingWorkoutId, push } from '../../state/nav';
-import { finishedWorkouts } from '../../state/store';
+import { weeklyMinutes } from '../../core/weeks';
+import { finishedWorkouts, nowMin } from '../../state/store';
 import { Screen } from '../components';
 import { IconChevron } from '../icons';
+import { WeekChart } from '../WeekChart';
 
-export function HistoryScreen() {
+/** About three months, as many bars as stay easy to tap on a phone. */
+const WEEKS = 12;
+
+export function ProfileScreen() {
   return (
-    <Screen title="History">
+    <Screen root title="Profile">
+      {finishedWorkouts.value.length > 0 && <WeekChart weeks={weeklyMinutes(finishedWorkouts.value, new Date(nowMin.value), WEEKS)} />}
       <WorkoutList />
     </Screen>
   );

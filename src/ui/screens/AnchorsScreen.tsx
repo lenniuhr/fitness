@@ -1,8 +1,10 @@
-// Strength levels, opened by tapping the level on Train: the main level as a
+// Strength levels, opened by tapping a level on Home: the main level as a
 // wheel of all eight anchors, then per anchor its level, the fill toward the
 // next one with the kg still missing, and the best recent set.
 
+import { useEffect, useRef } from 'preact/hooks';
 import { fmtLevel, fmtShortDate } from '../../core/format';
+import type { AnchorId } from '../../core/types';
 import { ANCHOR_LABELS, STANDARDS, kgToNextLevel } from '../../core/levels';
 import { anchorStatuses, buff, exercisesById, inspectMode, level, settings } from '../../state/store';
 import { push } from '../../state/nav';
@@ -11,7 +13,11 @@ import { AnchorEmblem } from '../LevelEmblems';
 import { IconLevelUp } from '../icons';
 import { LevelWheel } from '../LevelWheel';
 
-export function AnchorsScreen() {
+export function AnchorsScreen(props: { anchor?: AnchorId }) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (props.anchor) list.current?.children[statuses.findIndex((s) => s.anchor === props.anchor)]?.scrollIntoView();
+  }, []);
   const statuses = anchorStatuses.value;
   const anyBw = statuses[0]?.bodyweightKnown;
   return (
@@ -20,7 +26,7 @@ export function AnchorsScreen() {
       {!anyBw && (
         <div class="hint quiet">No bodyweight logged yet, so the standards assume {statuses[0]?.bodyweight ?? 80} kg. Add it in Settings.</div>
       )}
-      <div class="list" style={{ marginTop: 12 }}>
+      <div ref={list} class="list" style={{ marginTop: 12 }}>
         {statuses.map((s) => {
           const ex = s.exerciseId ? exercisesById.value.get(s.exerciseId) : undefined;
           const whole = Math.floor(s.level + 1e-9);

@@ -5,6 +5,7 @@
 // edited, deleted and imported workouts need no extra care.
 
 import type { Workout } from './types';
+import { startOfWeek } from './weeks';
 
 /** Full after five weeks: half a level. */
 export const BUFF_MAX_STEPS = 5;
@@ -15,12 +16,6 @@ export interface Buff {
   steps: number;
   /** Workouts of the current week, counted up to the goal. */
   done: number;
-}
-
-/** Monday 00:00 local time of the week containing `d`. */
-function startOfWeek(d: Date): Date {
-  // getDay(): Sunday 0 … Saturday 6; shift so Monday is 0.
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
 }
 
 export function trainingBuff(workouts: Workout[], now: Date, goal: number): Buff {

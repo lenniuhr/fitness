@@ -7,6 +7,8 @@ import { IconBack } from './icons';
 import { pop } from '../state/nav';
 
 interface HeaderProps {
+  /** The first screen of a tab: its title stands on the left, at the same place in every tab. */
+  root?: boolean;
   title?: ComponentChildren;
   back?: boolean | (() => void);
   left?: ComponentChildren;
@@ -17,16 +19,18 @@ export function Header(props: HeaderProps) {
   const onBack = typeof props.back === 'function' ? props.back : pop;
   return (
     <header class="header">
-      <div class="side">
-        {props.back ? (
-          <button class="icon-btn" onClick={onBack} aria-label="Back">
-            <IconBack />
-          </button>
-        ) : (
-          props.left
-        )}
-      </div>
-      <div class="title">{props.title}</div>
+      {!props.root && (
+        <div class="side">
+          {props.back ? (
+            <button class="icon-btn" onClick={onBack} aria-label="Back">
+              <IconBack />
+            </button>
+          ) : (
+            props.left
+          )}
+        </div>
+      )}
+      <div class={`title ${props.root ? 'root' : ''}`}>{props.title}</div>
       <div class="side right">{props.right}</div>
     </header>
   );

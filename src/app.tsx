@@ -1,17 +1,17 @@
-// App shell: three tabs (Train, History, Plan), each with its own screen stack,
+// App shell: three tabs (Home, Workout, Profile), each with its own screen stack,
 // and the running workout as a full-screen layer on top.
 
 import { useEffect } from 'preact/hooks';
 import { MAIN_PROFILE, debugEnabled, errorMessage, initialProfile, loadProfile, profileId, ready, reportError, settings } from './state/store';
 import { selectTab, stacks, tab, type View } from './state/nav';
 import { startWakeLockManager } from './state/wakeLock';
-import { IconHistory, IconPlan, IconTrain } from './ui/icons';
-import { TrainScreen } from './ui/screens/TrainScreen';
+import { IconHome, IconProfile, IconTrain } from './ui/icons';
+import { HomeScreen } from './ui/screens/HomeScreen';
 import { AnchorsScreen } from './ui/screens/AnchorsScreen';
-import { HistoryScreen } from './ui/screens/HistoryScreen';
+import { ProfileScreen } from './ui/screens/ProfileScreen';
 import { WorkoutDetail } from './ui/screens/WorkoutDetail';
 import { ExerciseDetail } from './ui/screens/ExerciseDetail';
-import { PlanScreen } from './ui/screens/PlanScreen';
+import { WorkoutScreen } from './ui/screens/WorkoutScreen';
 import { TemplateEditor } from './ui/screens/TemplateEditor';
 import { ExerciseEditor } from './ui/screens/ExerciseEditor';
 import { SettingsScreen } from './ui/screens/SettingsScreen';
@@ -27,7 +27,7 @@ function renderView(v: View) {
     case 'settings':
       return <SettingsScreen />;
     case 'anchors':
-      return <AnchorsScreen />;
+      return <AnchorsScreen anchor={v.anchor} />;
     case 'workoutDetail':
       return <WorkoutDetail id={v.id} />;
     case 'exerciseDetail':
@@ -41,12 +41,12 @@ function renderView(v: View) {
 
 function TabRoot() {
   switch (tab.value) {
-    case 'train':
-      return <TrainScreen />;
-    case 'history':
-      return <HistoryScreen />;
-    case 'plan':
-      return <PlanScreen />;
+    case 'home':
+      return <HomeScreen />;
+    case 'workout':
+      return <WorkoutScreen />;
+    case 'profile':
+      return <ProfileScreen />;
   }
 }
 
@@ -80,17 +80,17 @@ export function App() {
       <WorkoutBar />
       <nav class="tabbar">
         <div class="tabbar-inner">
-          <button class={tab.value === 'train' ? 'on' : ''} onClick={() => selectTab('train')}>
+          <button class={tab.value === 'home' ? 'on' : ''} onClick={() => selectTab('home')}>
+            <IconHome />
+            Home
+          </button>
+          <button class={tab.value === 'workout' ? 'on' : ''} onClick={() => selectTab('workout')}>
             <IconTrain />
-            Train
+            Workout
           </button>
-          <button class={tab.value === 'history' ? 'on' : ''} onClick={() => selectTab('history')}>
-            <IconHistory />
-            History
-          </button>
-          <button class={tab.value === 'plan' ? 'on' : ''} onClick={() => selectTab('plan')}>
-            <IconPlan />
-            Plan
+          <button class={tab.value === 'profile' ? 'on' : ''} onClick={() => selectTab('profile')}>
+            <IconProfile />
+            Profile
           </button>
         </div>
       </nav>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtBuff, parseRest } from './format';
+import { fmtBuff, fmtDuration, parseRest } from './format';
 
 describe('typed rest time', () => {
   it('reads minutes and seconds', () => {
@@ -25,5 +25,11 @@ describe('typed rest time', () => {
 describe('the training buff', () => {
   it('shows tenths of a level, and a plain zero', () => {
     expect([0, 1, 3, 5].map(fmtBuff)).toEqual(['+0', '+0.1', '+0.3', '+0.5']);
+  });
+});
+
+describe('a time in hours and minutes', () => {
+  it('leaves out what is zero', () => {
+    expect([0, 45, 60, 177, 59.6].map(fmtDuration)).toEqual(['0 min', '45 min', '1 h', '2 h 57 min', '1 h']);
   });
 });

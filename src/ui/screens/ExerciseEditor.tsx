@@ -157,7 +157,7 @@ export function ExerciseEditor(props: { id?: string; name?: string; onDone?: (ex
       {existing && !locked && (
         <div class="pad" style={{ marginTop: 24 }}>
           {inUse ? (
-            <div class="small muted">This exercise is used in History or in a routine, so it cannot be deleted.</div>
+            <div class="small muted">This exercise is used in a workout or in a routine, so it cannot be deleted.</div>
           ) : (
             <ConfirmButton
               label="Delete exercise"

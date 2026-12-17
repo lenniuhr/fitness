@@ -44,6 +44,14 @@ export function fmtMinutes(w: { startedAt: string; finishedAt?: string }): strin
   return `${Math.round((Date.parse(w.finishedAt ?? w.startedAt) - Date.parse(w.startedAt)) / 60_000)} min`;
 }
 
+/** Minutes as "2 h 57 min", without the part that is zero. */
+export function fmtDuration(minutes: number): string {
+  const total = Math.round(minutes);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return [h > 0 && `${h} h`, (m > 0 || h === 0) && `${m} min`].filter(Boolean).join(' ');
+}
+
 /** "2:05" for a rest timer, "1:02:05" past an hour. */
 export function fmtClock(totalSec: number): string {
   const s = Math.max(0, Math.round(totalSec));

@@ -1,5 +1,5 @@
 // The list of machines of an exercise: pick one, or add a new one by name. It
-// is used in the running workout, in History and in the routine editor, so a
+// is used in the running workout, in finished workouts and in the routine editor, so a
 // machine can be added wherever it is first needed. A new machine also asks
 // about the sets that name none yet, so they find their machine over time.
 
