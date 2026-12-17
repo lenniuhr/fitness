@@ -128,7 +128,7 @@ export function SettingsScreen() {
 
       <div class="section-label">Training</div>
       <div class="field">
-        <label>Default rest time (a routine can set its own per slot)</label>
+        <label>Default rest time (a routine can set its own per exercise)</label>
         <RestStepper value={s.defaultRestSec} min={15} onChange={(v) => updateSettings({ defaultRestSec: v })} />
       </div>
       <div class="field">

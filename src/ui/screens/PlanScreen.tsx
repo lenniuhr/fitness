@@ -70,7 +70,7 @@ function TemplateList() {
           )}
         />
       </div>
-      {list.length === 0 && <div class="empty small">No routines yet. A routine is an ordered list of slots, each with a pool of exercises.</div>}
+      {list.length === 0 && <div class="empty small">No routines yet. A routine is a list of exercises in the order you do them.</div>}
     </div>
   );
 }

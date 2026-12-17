@@ -359,25 +359,6 @@ button.list-row:active {
   border-color: var(--text);
   font-weight: 600;
 }
-/* The small cross inside a chip still gets a full-size target. */
-.chip > button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 42px;
-  margin-right: -14px;
-}
-/* An exercise with its machine below, tappable to change the machine. */
-.chip > .with-machine {
-  display: block;
-  width: auto;
-  height: auto;
-  min-height: 52px;
-  margin: 0 0 0 -14px;
-  padding: 6px 0 6px 14px;
-  text-align: left;
-}
 .details {
   display: flex;
   align-items: center;
@@ -546,8 +527,65 @@ button.list-row:active {
   min-height: 44px;
   font-weight: 600;
 }
-.slot-card .chips {
-  margin-top: 8px;
+/* A place in a routine. All rows are equally high, with or without alternatives. */
+.slot-card.routine-row {
+  gap: 0;
+  padding: 0 4px 0 0;
+}
+.routine-row > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  height: 68px;
+  padding: 0 8px 0 16px;
+  text-align: left;
+}
+.routine-row .grow,
+.choice .grow {
+  flex: 1;
+  min-width: 0;
+}
+.routine-row .name,
+.routine-row .others span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.routine-row .name {
+  font-weight: 600;
+}
+.routine-row .others {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.routine-row .others b {
+  color: var(--text);
+  font-weight: 600;
+}
+/* An exercise to choose from: tapped for its machine, with a cross to remove it. */
+.list-row.choice {
+  min-height: 64px;
+  padding: 0 4px 0 16px;
+}
+.choice .main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  text-align: left;
+}
+.choice .danger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
 }
 .slot-card.dragging {
   position: relative;
