@@ -84,7 +84,7 @@ export interface Exercise {
   loadType: LoadType;
   /** Set only on the eight anchor lifts, which are locked in the editor. */
   anchor?: AnchorId;
-  /** Free text, such as the seat height. */
+  /** Only in data from older versions, often the machine's brand. No longer shown, but offered as the name of the first machine. */
   note?: string;
   /** Absent until the user adds one, see core/machines.ts. */
   machines?: Machine[];

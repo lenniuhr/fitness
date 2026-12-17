@@ -67,7 +67,8 @@ export function MachineSheet(props: Props) {
 /** Asks for the name, and then whether the open sets were done on this machine too. */
 export function NewMachine(props: Pick<Props, 'ex' | 'workoutId' | 'forOpenSets' | 'onPick' | 'onClose'>) {
   const { ex } = props;
-  const [name, setName] = useState('');
+  // The brand may stand in the details of an older version.
+  const [name, setName] = useState(ex.machines?.length ? '' : (ex.note ?? ''));
   const [asking, setAsking] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const open = props.forOpenSets ? 0 : openWorkouts(ex, props.workoutId);

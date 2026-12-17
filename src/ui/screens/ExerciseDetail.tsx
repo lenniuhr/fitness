@@ -75,12 +75,6 @@ export function ExerciseDetail(props: { id: string }) {
             <div class="tiny muted">LOAD</div>
             <div class="small">{LOAD_TYPE_LABELS[ex.loadType]}</div>
           </div>
-          {ex.note && (
-            <div>
-              <div class="tiny muted">DETAILS</div>
-              <div class="small">{ex.note}</div>
-            </div>
-          )}
           {ex.anchor && <span class="badge">ANCHOR · {ANCHOR_LABELS[ex.anchor].toUpperCase()}</span>}
         </div>
       </div>

@@ -12,18 +12,17 @@ import { NumberField } from '../components';
 import { IconDots, IconPlus } from '../icons';
 
 /**
- * Icon, name, machine and the user's own details (else the muscle), and how
- * tired the muscles were. In the running workout the dots open its menu.
+ * Icon, name, machine (else the muscle), and how tired the muscles were. In
+ * the running workout the dots open its menu.
  */
 export function EntryHead(props: { ex?: Exercise; machineId?: string; bucket?: Bucket; onMenu?: () => void }) {
   const { ex, bucket } = props;
-  const details = ex && [machineOf(ex, props.machineId)?.name, ex.note].filter(Boolean).join(' · ');
   return (
     <div class="entry-head">
       {ex ? <BodyIcon primary={ex.primary} secondary={ex.secondary} size={44} /> : <span class="icon-placeholder" />}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div class="name">{ex?.name ?? 'Unknown exercise'}</div>
-        {ex && <div class="small muted">{details || MUSCLE_LABELS[ex.primary]}</div>}
+        {ex && <div class="small muted">{machineOf(ex, props.machineId)?.name ?? MUSCLE_LABELS[ex.primary]}</div>}
       </div>
       {/* Explains why "Previous" can be below the best of a day with a full battery. */}
       {bucket && <Battery bucket={bucket} />}

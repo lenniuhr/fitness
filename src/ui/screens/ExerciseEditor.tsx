@@ -1,6 +1,6 @@
 // Add or edit an exercise. Rule: a new exercise for another movement or grip;
 // another manufacturer's machine is only another machine of the same exercise.
-// The eight anchors are locked: only name, details and machines can change.
+// The eight anchors are locked: only name and machines can change.
 
 import { useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
@@ -23,7 +23,6 @@ export function ExerciseEditor(props: { id?: string; name?: string; onDone?: (ex
   const [primary, setPrimary] = useState<MuscleId>(existing?.primary ?? 'chest');
   const [secondary, setSecondary] = useState<MuscleId[]>(existing?.secondary ?? []);
   const [loadType, setLoadType] = useState<LoadType>(existing?.loadType ?? 'machine');
-  const [note, setNote] = useState(existing?.note ?? '');
   const [machines, setMachines] = useState<Machine[]>(existing?.machines ?? []);
   const [adding, setAdding] = useState(false);
   const locked = !!existing?.anchor;
@@ -31,7 +30,7 @@ export function ExerciseEditor(props: { id?: string; name?: string; onDone?: (ex
 
   const save = () => {
     if (!valid) return;
-    const ex = applyExerciseForm({ name, primary, secondary, loadType, note, machines }, existing, { id: newId(), createdAt: clock.nowIso() });
+    const ex = applyExerciseForm({ name, primary, secondary, loadType, machines }, existing, { id: newId(), createdAt: clock.nowIso() });
     saveExercise(ex);
     if (props.onDone) props.onDone(ex);
     else pop();
@@ -56,10 +55,6 @@ export function ExerciseEditor(props: { id?: string; name?: string; onDone?: (ex
       <div class="field">
         <label>Name</label>
         <input class="text-input" value={name} placeholder="e.g. Lat Pulldown (Neutral Grip)" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-      </div>
-      <div class="field">
-        <label>Details (optional)</label>
-        <input class="text-input" value={note} placeholder="e.g. seat height, grip width" onInput={(e) => setNote((e.target as HTMLInputElement).value)} />
       </div>
       {existing && canSplit(existing) && (
         <div class="field">
