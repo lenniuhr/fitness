@@ -21,8 +21,17 @@ describe('the steps of a stretching routine', () => {
     expect(steps({ ...routine, items: [{ id: 'gone', sec: 30 }] })).toEqual([]);
   });
 
-  it('starts with every stretch of the library', () => {
-    expect(DEFAULT_STRETCHING.items.map((i) => i.id)).toEqual(STRETCHES.map((s) => s.id));
+  it('starts with stretches the library knows', () => {
+    const known = STRETCHES.map((s) => s.id);
+    expect(DEFAULT_STRETCHING.items.filter((i) => !known.includes(i.id))).toEqual([]);
+  });
+
+  it('spares the lower back by default, without the two full forward folds', () => {
+    expect(DEFAULT_STRETCHING.items.map((i) => i.id)).toEqual(['downward-dog', 'calf-wall', 'straddle-side', 'lying-hamstring', 'figure-four', 'childs-pose']);
+  });
+
+  it('holds the fold to one leg on both sides', () => {
+    expect(steps({ pauseSec: 10, items: [{ id: 'straddle-side', sec: 45 }], days: [] }).map((s) => s.side)).toEqual(['left', 'left', 'right', 'right']);
   });
 
   it('knows the step and the time left in it', () => {

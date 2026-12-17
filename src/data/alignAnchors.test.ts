@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { anchorExercises, STANDARDS, tierLoads } from '../core/levels';
-import { ANCHORS, DEFAULT_SETTINGS, type Exercise } from '../core/types';
+import { ANCHORS, DEFAULT_SETTINGS, DEFAULT_STRETCHING, type Exercise } from '../core/types';
 import { addMoreExercises, addRearDelts, alignAnchors, alignLibrary } from './alignAnchors';
 import { seedExercises } from './seedExercises';
 
@@ -120,7 +120,7 @@ describe('more exercises for a stored library', () => {
 });
 
 describe('a library that already got its update', () => {
-  const updated = { ...DEFAULT_SETTINGS, libraryVersion: 3 };
+  const updated = { ...DEFAULT_SETTINGS, libraryVersion: 4 };
   const withoutRearDelts = () => seedExercises(OLD).filter((e) => e.primary !== 'rearDelts');
 
   it('is updated once, and remembers it', () => {
@@ -155,6 +155,26 @@ describe('a library that already got its update', () => {
   it('still gets anchor lifts that are missing', () => {
     const exercises = seedExercises(OLD).filter((e) => e.anchor !== 'triceps');
     expect(alignLibrary({ exercises, settings: updated }, NOW).changed.map((e) => e.anchor)).toEqual(['triceps']);
+  });
+});
+
+describe('a routine of stretches from the first version', () => {
+  const first = ['standing-fold', 'downward-dog', 'calf-wall', 'lying-hamstring', 'figure-four', 'seated-fold', 'childs-pose'].map((id) => ({ id, sec: 45 }));
+  const after = (items: typeof first, libraryVersion = 3) =>
+    alignLibrary({ exercises: seedExercises(OLD), settings: { ...DEFAULT_SETTINGS, libraryVersion, stretching: { pauseSec: 15, items, days: ['2026-12-17'] } } }, NOW).settings.stretching;
+
+  it('becomes the new routine, with the days and the pause kept', () => {
+    expect(after(first)).toEqual({ pauseSec: 15, items: DEFAULT_STRETCHING.items, days: ['2026-12-17'] });
+  });
+
+  it('stays when the user changed it', () => {
+    const own = first.slice(1);
+    const longer = first.map((i) => ({ ...i, sec: 60 }));
+    expect([after(own).items, after(longer).items]).toEqual([own, longer]);
+  });
+
+  it('stays when the user builds it again after the update', () => {
+    expect(after(first, 4).items).toEqual(first);
   });
 });
 

@@ -175,7 +175,7 @@ export interface Stretching {
 /** WHY 45 s: done daily it gives the calves about 10 minutes per week and the hamstrings more; studies see no further gain beyond that. */
 export const DEFAULT_STRETCHING: Stretching = {
   pauseSec: 10,
-  items: ['standing-fold', 'downward-dog', 'calf-wall', 'lying-hamstring', 'figure-four', 'seated-fold', 'childs-pose'].map((id) => ({ id, sec: 45 })),
+  items: ['downward-dog', 'calf-wall', 'straddle-side', 'lying-hamstring', 'figure-four', 'childs-pose'].map((id) => ({ id, sec: 45 })),
   days: [],
 };
 

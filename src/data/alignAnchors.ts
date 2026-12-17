@@ -3,7 +3,7 @@
 // the triceps did from the bar pushdown to the lying extension, and when a new
 // muscle splits off an old one, as the rear delts did from the upper back.
 
-import type { Exercise, Settings } from '../core/types';
+import { DEFAULT_STRETCHING, type Exercise, type Settings, type Stretching } from '../core/types';
 import { seedExercises } from './seedExercises';
 
 /**
@@ -88,8 +88,22 @@ export function addMoreExercises(stored: Exercise[], nowIso: string): Exercise[]
   return [...updated, ...added];
 }
 
+const FIRST_STRETCHES = ['standing-fold', 'downward-dog', 'calf-wall', 'lying-hamstring', 'figure-four', 'seated-fold', 'childs-pose'];
+
+/** The first routine of stretches had two full forward folds, which strain the lower back. Only an unchanged one is replaced. */
+function replaceFirstStretches(stretching: Stretching): Stretching {
+  const { items } = stretching;
+  const unchanged = items.length === FIRST_STRETCHES.length && items.every((i, n) => i.id === FIRST_STRETCHES[n] && i.sec === 45);
+  return unchanged ? { ...stretching, items: DEFAULT_STRETCHING.items } : stretching;
+}
+
 /** One-time updates in order; the settings remember how many a library already got. Only ever add to the end. */
-const UPDATES = [addRearDelts, addBackExtensions, addMoreExercises];
+const UPDATES: { exercises?: (stored: Exercise[], nowIso: string) => Exercise[]; stretching?: (stored: Stretching) => Stretching }[] = [
+  { exercises: addRearDelts },
+  { exercises: addBackExtensions },
+  { exercises: addMoreExercises },
+  { stretching: replaceFirstStretches },
+];
 
 /**
  * Everything a stored or imported library needs to fit this version of the app:
@@ -103,5 +117,12 @@ export function alignLibrary(stored: { exercises: Exercise[]; settings: Settings
   const changed = alignAnchors(exercises, nowIso);
   const open = UPDATES.slice(settings.libraryVersion ?? 0);
   if (!open.length) return { changed, settings };
-  return { changed: [...changed, ...open.flatMap((update) => update(exercises, nowIso))], settings: { ...settings, libraryVersion: UPDATES.length } };
+  return {
+    changed: [...changed, ...open.flatMap((update) => update.exercises?.(exercises, nowIso) ?? [])],
+    settings: {
+      ...settings,
+      stretching: open.reduce((s, update) => update.stretching?.(s) ?? s, settings.stretching),
+      libraryVersion: UPDATES.length,
+    },
+  };
 }

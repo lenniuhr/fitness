@@ -205,15 +205,16 @@ def main():
         for o in [o for o in bpy.data.objects if o.name.startswith("prop")]:
             bpy.data.objects.remove(o)
         floor, front, back = low[2], low[1], high[1]
+        half = max(0.42, abs(low[0]) + 0.08, abs(high[0]) + 0.08)
         if pose.get("wall"):
             slab((-0.42, front - 0.05, floor - 0.02), (0.42, front - 0.002, floor + 1.75))
             front, high[2] = front - 0.05, max(high[2], floor + 1.75)
-        slab((-0.42, front - 0.04, floor - 0.025), (0.42, back + 0.10, floor + 0.002))
+        slab((-half, front - 0.04, floor - 0.025), (half, back + 0.10, floor + 0.002))
         around, up = math.radians(pose["view"]), math.radians(pose.get("tilt", 6))
         towards = V((math.sin(around) * math.cos(up), -math.cos(around) * math.cos(up), math.sin(up)))
         camera.location = V((0, (front + back) / 2, (floor + high[2]) / 2)) + towards * 8
         camera.rotation_euler = (-towards).to_track_quat("-Z", "Y").to_euler()
-        camera.data.ortho_scale = max(back - front, high[2] - floor) * 1.35
+        camera.data.ortho_scale = max(back - front, high[2] - floor, 2 * half if half > 0.42 else 0) * 1.35
         scene.render.filepath = os.path.join(OUT, name + ".png")
         bpy.ops.render.render(write_still=True)
         size = save_cropped(scene.render.filepath, os.path.join(OUT, name + ".webp"))

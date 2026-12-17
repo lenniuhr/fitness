@@ -1,5 +1,6 @@
 // The daily stretch: which stretches, in which order and how long. Built like
 // the routine editor: drag to reorder, swipe left to remove, tap to change.
+// The stretches outside the routine are listed below it, so all can be looked at.
 
 import { useState } from 'preact/hooks';
 import { moved } from '../../core/order';
@@ -15,12 +16,14 @@ const NEW_SEC = 45;
 
 export function StretchEditor() {
   const { items, pauseSec } = stretching.value;
-  const [view, setView] = useState<'list' | 'pause' | 'add' | { id: string }>('list');
+  const [view, setView] = useState<'list' | 'pause' | { id: string }>('list');
   const close = () => setView('list');
   const known = items.filter((i) => stretchById.has(i.id));
-  const missing = STRETCHES.filter((s) => !items.some((i) => i.id === s.id));
+  const others = STRETCHES.filter((s) => !items.some((i) => i.id === s.id));
   const remove = (id: string) => updateStretching({ items: known.filter((i) => i.id !== id) });
-  const open = typeof view === 'object' ? known.find((i) => i.id === view.id) : undefined;
+  const add = (id: string) => updateStretching({ items: [...known, { id, sec: NEW_SEC }] });
+  const open = typeof view === 'object' ? stretchById.get(view.id) : undefined;
+  const planned = open && known.find((i) => i.id === open.id);
 
   return (
     <Screen back title="Daily stretch">
@@ -30,7 +33,7 @@ export function StretchEditor() {
         <IconChevron class="chev" />
       </button>
       <div class="section-head">
-        <div class="section-label">Stretches</div>
+        <div class="section-label">In your routine</div>
         <span class="small muted num pad">{Math.round(totalSec(stretching.value) / 60)} min</span>
       </div>
       <DragList
@@ -58,13 +61,29 @@ export function StretchEditor() {
           );
         }}
       />
-      {known.length === 0 && <div class="empty small">Add the first stretch.</div>}
-      {missing.length > 0 && (
-        <div class="pad" style={{ marginTop: 16 }}>
-          <button class="btn block" onClick={() => setView('add')}>
-            <IconPlus size={18} /> Add stretch
-          </button>
-        </div>
+      {known.length === 0 && <div class="empty small">Add the first stretch from the list below.</div>}
+      {others.length > 0 && (
+        <>
+          <div class="section-label" style={{ marginTop: 28 }}>
+            More stretches
+          </div>
+          {others.map((s) => (
+            <div key={s.id} class="slot-card routine-row">
+              <button onClick={() => setView({ id: s.id })}>
+                <StretchPicture id={s.id} class="thumb" />
+                <span class="grow">
+                  <div class="name">{s.name}</div>
+                  <div class="small muted num">
+                    {NEW_SEC} s{s.twoSided ? ' each side' : ''}
+                  </div>
+                </span>
+              </button>
+              <button class="icon-btn accent" onClick={() => add(s.id)} aria-label={`Add ${s.name}`}>
+                <IconPlus size={20} />
+              </button>
+            </div>
+          ))}
+        </>
       )}
       {view === 'pause' && (
         <Sheet title="Pause between stretches" onClose={close}>
@@ -76,43 +95,40 @@ export function StretchEditor() {
           </div>
         </Sheet>
       )}
-      {view === 'add' && (
-        <Sheet title="Add stretch" onClose={close}>
-          {missing.map((s) => (
-            <button
-              key={s.id}
-              class="list-row"
-              onClick={() => {
-                updateStretching({ items: [...known, { id: s.id, sec: NEW_SEC }] });
-                close();
-              }}
-            >
-              <StretchPicture id={s.id} class="thumb" />
-              <span class="grow name">{s.name}</span>
-            </button>
-          ))}
-        </Sheet>
-      )}
       {open && (
-        <Sheet title={stretchById.get(open.id)!.name} onClose={close}>
+        <Sheet title={open.name} onClose={close}>
           <div class="pad stack">
             <StretchPicture id={open.id} class="large" />
-            <div class="small muted" style={{ textAlign: 'center' }}>
-              {stretchById.get(open.id)!.twoSided ? 'Hold on each side' : 'Hold'}
-            </div>
-            <Stepper value={open.sec} step={5} min={10} max={300} unit="s" decimals={false} onChange={(sec) => updateStretching({ items: known.map((i) => (i.id === open.id ? { ...i, sec } : i)) })} />
-            <button class="btn primary block" onClick={close}>
-              Done
-            </button>
-            <button
-              class="btn danger block"
-              onClick={() => {
-                remove(open.id);
-                close();
-              }}
-            >
-              Remove from routine
-            </button>
+            {planned ? (
+              <>
+                <div class="small muted" style={{ textAlign: 'center' }}>
+                  {open.twoSided ? 'Hold on each side' : 'Hold'}
+                </div>
+                <Stepper value={planned.sec} step={5} min={10} max={300} unit="s" decimals={false} onChange={(sec) => updateStretching({ items: known.map((i) => (i === planned ? { ...i, sec } : i)) })} />
+                <button class="btn primary block" onClick={close}>
+                  Done
+                </button>
+                <button
+                  class="btn danger block"
+                  onClick={() => {
+                    remove(open.id);
+                    close();
+                  }}
+                >
+                  Remove from routine
+                </button>
+              </>
+            ) : (
+              <button
+                class="btn primary block"
+                onClick={() => {
+                  add(open.id);
+                  close();
+                }}
+              >
+                Add to routine
+              </button>
+            )}
           </div>
         </Sheet>
       )}

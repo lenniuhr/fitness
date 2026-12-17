@@ -126,8 +126,11 @@ function RoutineList() {
         })}
       </div>
       {list.length === 0 && <div class="empty small">No routines yet. A routine is a list of exercises in the order you do them.</div>}
-      <div class="section-label" style={{ marginTop: 28 }}>
-        Stretching
+      <div class="section-head" style={{ marginTop: 28 }}>
+        <div class="section-label">Stretching</div>
+        <button class="accent" onClick={() => push({ kind: 'stretchEditor' })}>
+          All stretches
+        </button>
       </div>
       <div class="list">
         <div class="routine">

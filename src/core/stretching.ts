@@ -14,6 +14,7 @@ export interface Stretch {
 /** Each one needs a picture of the same name in src/assets/stretches, see tools/stretches. */
 export const STRETCHES: Stretch[] = [
   { id: 'standing-fold', name: 'Standing Forward Fold' },
+  { id: 'straddle-side', name: 'Standing Fold to One Leg', twoSided: true },
   { id: 'downward-dog', name: 'Downward Dog' },
   { id: 'calf-wall', name: 'Calf Stretch at the Wall', twoSided: true },
   { id: 'lying-hamstring', name: 'Lying Hamstring Stretch', twoSided: true },

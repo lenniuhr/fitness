@@ -2,6 +2,7 @@
 // its open end.
 
 import type { ComponentChildren } from 'preact';
+import { push } from '../../state/nav';
 import { stretchChain, startStretching } from '../../state/stretch';
 import { IconCheck, IconPlay } from '../icons';
 
@@ -28,7 +29,7 @@ export function Band(props: { children?: ComponentChildren }) {
 
 export const daysInARow = (count: number) => (count === 1 ? 'day in a row' : 'days in a row');
 
-/** The daily stretch on Home: today's missing link is the start button. */
+/** The daily stretch on Home: today's missing link is the start button. Once done, the card opens the list of stretches. */
 export function StretchCard(props: { minutes: number }) {
   const { count, doneToday } = stretchChain.value;
   const content = (
@@ -50,7 +51,13 @@ export function StretchCard(props: { minutes: number }) {
       </Band>
     </>
   );
-  if (doneToday) return <div class="stretch-card done">{content}</div>;
+  if (doneToday) {
+    return (
+      <button class="stretch-card done" onClick={() => push({ kind: 'stretchEditor' })} aria-label="Done for today, show the stretches">
+        {content}
+      </button>
+    );
+  }
   return (
     <button class="stretch-card" onClick={startStretching} aria-label={`Start the daily stretch, ${props.minutes} minutes`}>
       {content}

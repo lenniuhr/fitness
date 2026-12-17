@@ -164,6 +164,9 @@ button:disabled {
   color: var(--text);
 }
 /* Every control that deletes something is red, in all screens. */
+.icon-btn.accent {
+  color: var(--accent);
+}
 .icon-btn.danger {
   color: var(--danger);
 }
@@ -560,7 +563,7 @@ button.list-row:active {
   gap: 0;
   padding: 0 4px 0 0;
 }
-.routine-row > button {
+.routine-row > button:first-child {
   display: flex;
   align-items: center;
   gap: 12px;
