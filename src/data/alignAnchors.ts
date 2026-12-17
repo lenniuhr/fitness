@@ -33,7 +33,7 @@ export function alignAnchors(stored: Exercise[], nowIso: string): Exercise[] {
  */
 export function addRearDelts(stored: Exercise[], nowIso: string): Exercise[] {
   if (stored.some((e) => e.primary === 'rearDelts' || e.secondary.includes('rearDelts'))) return [];
-  const seeds = seedExercises(nowIso).filter((e) => e.primary === 'rearDelts');
+  const seeds = seedExercises(nowIso).filter((e) => e.id === 'ex-face-pull' || e.id === 'ex-rear-delt-fly-machine');
   return seeds.flatMap((seed) => {
     const own = stored.find((e) => e.id === seed.id);
     if (!own) return seed.id === 'ex-face-pull' ? [] : [seed];
@@ -44,13 +44,52 @@ export function addRearDelts(stored: Exercise[], nowIso: string): Exercise[] {
 
 /** The back extensions, which the first libraries did not have, unless the user made their own. */
 function addBackExtensions(stored: Exercise[], nowIso: string): Exercise[] {
-  const key = (e: Exercise) => e.name.trim().toLowerCase();
-  const names = new Set(stored.map(key));
-  return seedExercises(nowIso).filter((e) => e.primary === 'lowerBack' && !names.has(key(e)) && !stored.some((s) => s.id === e.id));
+  return missing(stored, nowIso, ['ex-back-extension', 'ex-back-extension-machine']);
+}
+
+const key = (name: string) => name.trim().toLowerCase();
+
+/** The default exercises with these ids, without those the library has by id or by name. */
+function missing(stored: Exercise[], nowIso: string, ids: string[]): Exercise[] {
+  const names = new Set(stored.map((e) => key(e.name)));
+  return seedExercises(nowIso).filter((e) => ids.includes(e.id) && !names.has(key(e.name)) && !stored.some((s) => s.id === e.id));
+}
+
+/**
+ * The exercises of December 2026: more presses, rows, pulldowns, raises, curls and leg machines, and the
+ * adductors as a muscle of their own. The squat and the leg press train them too,
+ * unless the user changed the muscles. The normal pulldown was called Wide Grip.
+ */
+export function addMoreExercises(stored: Exercise[], nowIso: string): Exercise[] {
+  const added = missing(stored, nowIso, [
+    'ex-incline-press-machine',
+    'ex-pulldown-close',
+    'ex-row-machine',
+    'ex-rear-delt-fly-cable',
+    'ex-lateral-raise-cable',
+    'ex-incline-hammer-curl',
+    'ex-preacher-ez',
+    'ex-overhead-ext-db',
+    'ex-hip-adduction',
+    'ex-hip-abduction',
+  ]);
+  const seeds = new Map(seedExercises(nowIso).map((e) => [e.id, e]));
+  const updated = stored.flatMap((ex) => {
+    if (ex.id === 'ex-pulldown-wide') {
+      const name = seeds.get(ex.id)!.name;
+      return ex.name === 'Lat Pulldown (Wide Grip)' && !stored.some((e) => key(e.name) === key(name)) ? [{ ...ex, name }] : [];
+    }
+    if (ex.id !== 'ex-back-squat' && ex.id !== 'ex-leg-press') return [];
+    const { primary, secondary } = seeds.get(ex.id)!;
+    const before = secondary.filter((m) => m !== 'adductors');
+    const untouched = ex.primary === primary && ex.secondary.length === before.length && before.every((m) => ex.secondary.includes(m));
+    return untouched ? [{ ...ex, secondary }] : [];
+  });
+  return [...updated, ...added];
 }
 
 /** One-time updates in order; the settings remember how many a library already got. Only ever add to the end. */
-const UPDATES = [addRearDelts, addBackExtensions];
+const UPDATES = [addRearDelts, addBackExtensions, addMoreExercises];
 
 /**
  * Everything a stored or imported library needs to fit this version of the app:

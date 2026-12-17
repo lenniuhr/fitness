@@ -21,6 +21,7 @@ GROUPS = {
     ),
     "abs": r"Rectus abdominis",
     "quads": r"Rectus femoris|Vastus",
+    "adductors": r"Adductor (longus|magnus|brevis|minimus)|Gracilis|Pectineus",
     "hamstrings": r"biceps femoris|Semitendinosus muscle|Semimembranosus muscle",
     "glutes": r"Gluteus (maximus|medius)",
     # With the Achilles tendon, so a calf does not end in mid-air above the heel.
@@ -34,7 +35,7 @@ GROUPS = {
 # around each set keeps the body readable.
 UNNAMED = {
     "flank": r"Abdominal part of pectoralis major|External abdominal oblique|Serratus anterior",
-    "innerThigh": r"Adductor (longus|magnus|brevis|minimus)|Gracilis|Pectineus|Sartorius|Iliacus|Psoas",
+    "innerThigh": r"Sartorius|Iliacus|Psoas",
     "outerHip": r"Tensor fasciae latae|Iliotibial tract|Gluteus minimus|Hip bone",
     "shin": r"Tibialis anterior|Extensor digitorum longus|Extensor hallucis longus|Fibularis|^Tibia|^Fibula|^Patella|^Femur|^Skin (leg|foot)|Flexor (digitorum|hallucis) longus|Tibialis posterior|Plantaris",
     "head": r"^Skin (head|ear)",

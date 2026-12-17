@@ -73,6 +73,7 @@ ATTACHMENTS = {
     "forearms": {"bottom": 0.09},
     "abs": {"bottom": 0.04},
     "quads": {"top": 0.06, "bottom": 0.055},
+    "adductors": {"bottom": 0.08},
     "hamstrings": {"top": 0.05, "bottom": 0.10},
     "glutes": {"inner": 0.04, "above": 0.87},
     # The Achilles tendon is pale all the way, then fades up into the muscle.
@@ -685,7 +686,7 @@ FIGURE_SCALE = 5
 # The view an exercise picture shows when this muscle is its main muscle.
 HOME_VIEW = {
     "chest": "front", "shoulders": "front", "sideDelts": "front", "biceps": "front", "forearms": "front",
-    "abs": "front", "quads": "front",
+    "abs": "front", "quads": "front", "adductors": "front",
     "upperBack": "back", "lats": "back", "lowerBack": "back", "triceps": "back", "glutes": "back",
     "rearDelts": "back",
     "hamstrings": "back", "calves": "back",

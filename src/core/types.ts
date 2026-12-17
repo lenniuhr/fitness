@@ -16,6 +16,7 @@ export const MUSCLES = [
   'forearms',
   'abs',
   'quads',
+  'adductors', // inner thigh; the abductors count as glutes
   'hamstrings',
   'glutes',
   'calves',
@@ -35,6 +36,7 @@ export const MUSCLE_LABELS: Record<MuscleId, string> = {
   forearms: 'Forearms',
   abs: 'Abs',
   quads: 'Quads',
+  adductors: 'Adductors',
   hamstrings: 'Hamstrings',
   glutes: 'Glutes',
   calves: 'Calves',

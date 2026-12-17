@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { anchorExercises, STANDARDS, tierLoads } from '../core/levels';
 import { ANCHORS, DEFAULT_SETTINGS, type Exercise } from '../core/types';
-import { addRearDelts, alignAnchors, alignLibrary } from './alignAnchors';
+import { addMoreExercises, addRearDelts, alignAnchors, alignLibrary } from './alignAnchors';
 import { seedExercises } from './seedExercises';
 
 const NOW = '2026-12-16T12:00:00.000Z';
@@ -40,7 +40,7 @@ describe('rear delts in a stored library', () => {
   /** A library from before the rear delts split off the upper back. */
   const before = () =>
     seedExercises(OLD)
-      .filter((e) => e.id !== 'ex-rear-delt-fly-machine')
+      .filter((e) => !e.id.startsWith('ex-rear-delt-fly'))
       .map((e) => (e.id === 'ex-face-pull' ? { ...e, primary: 'upperBack' as const, secondary: ['sideDelts' as const], note: 'rope' } : e));
 
   it('moves the face pull there, keeps its note, and adds the fly', () => {
@@ -58,14 +58,75 @@ describe('rear delts in a stored library', () => {
   });
 });
 
+describe('more exercises for a stored library', () => {
+  const NEW = [
+    'ex-pulldown-close',
+    'ex-rear-delt-fly-cable',
+    'ex-preacher-ez',
+    'ex-incline-hammer-curl',
+    'ex-overhead-ext-db',
+    'ex-hip-adduction',
+    'ex-hip-abduction',
+    'ex-incline-press-machine',
+    'ex-lateral-raise-cable',
+    'ex-row-machine',
+  ];
+  /** A library from before the update, with the old name of the normal pulldown. */
+  const before = () =>
+    seedExercises(OLD)
+      .filter((e) => !NEW.includes(e.id))
+      .map((e) => (e.id === 'ex-pulldown-wide' ? { ...e, name: 'Lat Pulldown (Wide Grip)' } : e.id === 'ex-leg-press' || e.id === 'ex-back-squat' ? { ...e, secondary: e.secondary.filter((m) => m !== 'adductors') } : e));
+  const change = (stored: Exercise[], id: string) => addMoreExercises(stored, NOW).find((e) => e.id === id);
+
+  it('adds the new ones', () => {
+    expect(
+      addMoreExercises(before(), NOW)
+        .map((e) => e.id)
+        .filter((id) => NEW.includes(id))
+        .sort(),
+    ).toEqual([...NEW].sort());
+  });
+
+  it('adds none whose name the user already has', () => {
+    const own: Exercise = { id: 'own', name: ' preacher curl (ez bar)', primary: 'biceps', secondary: [], loadType: 'barbell', createdAt: OLD };
+    expect(change([...before(), own], 'ex-preacher-ez')).toBeUndefined();
+  });
+
+  it('calls the wide pulldown just Lat Pulldown and keeps the rest of it', () => {
+    const stored = before().map((e) => (e.id === 'ex-pulldown-wide' ? { ...e, machines: [{ id: 'a', name: 'Gym80' }] } : e));
+    expect(change(stored, 'ex-pulldown-wide')).toMatchObject({ name: 'Lat Pulldown', machines: [{ id: 'a', name: 'Gym80' }], createdAt: OLD });
+  });
+
+  it('leaves the wide pulldown alone when the user renamed it or has a Lat Pulldown', () => {
+    const renamed = before().map((e) => (e.id === 'ex-pulldown-wide' ? { ...e, name: 'Regular Grip' } : e));
+    expect(change(renamed, 'ex-pulldown-wide')).toBeUndefined();
+    const own: Exercise = { id: 'own', name: 'Lat pulldown', primary: 'lats', secondary: [], loadType: 'cable', createdAt: OLD };
+    expect(change([...before(), own], 'ex-pulldown-wide')).toBeUndefined();
+  });
+
+  it('lets the squat and the leg press train the adductors too', () => {
+    expect(change(before(), 'ex-back-squat')?.secondary).toEqual(['glutes', 'adductors', 'lowerBack']);
+    expect(change(before(), 'ex-leg-press')?.secondary).toEqual(['glutes', 'adductors']);
+  });
+
+  it('keeps the muscles the user chose for the leg press', () => {
+    const stored = before().map((e) => (e.id === 'ex-leg-press' ? { ...e, secondary: [] } : e));
+    expect(change(stored, 'ex-leg-press')).toBeUndefined();
+  });
+
+  it('changes nothing in a new library', () => {
+    expect(addMoreExercises(seedExercises(OLD), NOW)).toEqual([]);
+  });
+});
+
 describe('a library that already got its update', () => {
-  const updated = { ...DEFAULT_SETTINGS, libraryVersion: 2 };
+  const updated = { ...DEFAULT_SETTINGS, libraryVersion: 3 };
   const withoutRearDelts = () => seedExercises(OLD).filter((e) => e.primary !== 'rearDelts');
 
   it('is updated once, and remembers it', () => {
     const exercises = withoutRearDelts().filter((e) => e.primary !== 'lowerBack');
     const { changed, settings } = alignLibrary({ exercises, settings: DEFAULT_SETTINGS }, NOW);
-    expect(changed.map((e) => e.id)).toEqual(['ex-rear-delt-fly-machine', 'ex-back-extension', 'ex-back-extension-machine']);
+    expect(changed.map((e) => e.id)).toEqual(['ex-rear-delt-fly-machine', 'ex-back-extension', 'ex-back-extension-machine', 'ex-rear-delt-fly-cable']);
     expect(settings).toEqual(updated);
   });
 
@@ -78,8 +139,8 @@ describe('a library that already got its update', () => {
     expect(alignLibrary({ exercises, settings: updated }, NOW).changed).toEqual([]);
   });
 
-  it('gets only the back extensions when it already has its rear delts', () => {
-    const exercises = withoutRearDelts().filter((e) => e.primary !== 'lowerBack');
+  it('gets only the later updates when it already has its rear delts', () => {
+    const exercises = seedExercises(OLD).filter((e) => e.primary !== 'lowerBack');
     const { changed } = alignLibrary({ exercises, settings: { ...updated, libraryVersion: 1 } }, NOW);
     expect(changed.map((e) => e.id)).toEqual(['ex-back-extension', 'ex-back-extension-machine']);
   });
