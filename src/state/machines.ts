@@ -12,7 +12,7 @@ const isOpen = (ex: Exercise) => (e: Workout['entries'][number]) => e.exerciseId
 export const openWorkouts = (ex: Exercise, exceptId?: string): number =>
   workouts.value.filter((w) => w.id !== exceptId && w.entries.some((e) => isOpen(ex)(e) && e.sets.length > 0)).length;
 
-/** What to choose from: the machines, and the open sets while there are any. Nothing for free weights. */
+/** What to choose from: the machines, and the open sets while there are any. Only for load "machine". */
 export function machineChoices(ex: Exercise): { id?: string; name: string }[] {
   if (!canSplit(ex)) return [];
   return [...(ex.machines ?? []), ...(openWorkouts(ex) > 0 ? [{ name: 'No machine yet' }] : [])];

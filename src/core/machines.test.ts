@@ -7,8 +7,8 @@ const two = fly({ machines: [{ id: 'a', name: 'Gym80' }, { id: 'b', name: 'Techn
 const entry = (machineId?: string): Entry => ({ id: 'e', pool: [], exerciseId: 'fly', machineId, sets: [] });
 
 describe('machines of an exercise', () => {
-  it('are offered for machines and cables, not for free weights', () => {
-    expect(['machine', 'cable', 'barbell', 'dumbbell', 'bodyweight'].filter((loadType) => canSplit(fly({ loadType: loadType as Exercise['loadType'] })))).toEqual(['machine', 'cable']);
+  it('are offered for machines only, not for cables or free weights', () => {
+    expect(['machine', 'cable', 'barbell', 'dumbbell', 'bodyweight'].filter((loadType) => canSplit(fly({ loadType: loadType as Exercise['loadType'] })))).toEqual(['machine']);
   });
 
   it('are never guessed for sets that name none', () => {
@@ -17,7 +17,7 @@ describe('machines of an exercise', () => {
     expect(machineOf(two, 'gone')).toBeUndefined();
   });
 
-  it('are ignored while the exercise is set to free weights, and back when it is set back', () => {
+  it('are ignored while the exercise is set to another load, and back when it is set back', () => {
     const changed: Exercise = { ...two, loadType: 'barbell' };
     expect(canSplit(changed)).toBe(false);
     expect(machineOf(changed, 'b')).toBeUndefined();
