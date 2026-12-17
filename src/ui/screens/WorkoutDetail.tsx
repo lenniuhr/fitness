@@ -6,6 +6,7 @@ import { useRef, useState } from 'preact/hooks';
 import { endAt } from '../../core/endTime';
 import { fmtMinutes, fmtShortDate, fmtTime } from '../../core/format';
 import { newId } from '../../core/ids';
+import { canSplit } from '../../core/machines';
 import type { Entry, SetLog } from '../../core/types';
 import { pop, push } from '../../state/nav';
 import { previousSets } from '../../state/setRows';
@@ -104,7 +105,7 @@ export function WorkoutDetail(props: { id: string }) {
                 <EntryHead ex={ex} machineId={entry.machineId} bucket={entry.fatigueBucket} />
               </button>
             </SwipeRow>
-            {!!ex?.machines?.length && (
+            {ex && canSplit(ex) && !!ex.machines?.length && (
               <button class="machine-btn small muted" onClick={() => setMachineFor(entry.id)}>
                 Change machine
               </button>

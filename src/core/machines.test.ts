@@ -17,6 +17,14 @@ describe('machines of an exercise', () => {
     expect(machineOf(two, 'gone')).toBeUndefined();
   });
 
+  it('are ignored while the exercise is set to free weights, and back when it is set back', () => {
+    const changed: Exercise = { ...two, loadType: 'barbell' };
+    expect(canSplit(changed)).toBe(false);
+    expect(machineOf(changed, 'b')).toBeUndefined();
+    expect([entry(), entry('a'), entry('b')].map(isOn(changed))).toEqual([true, true, true]);
+    expect(machineOf({ ...changed, loadType: 'machine' }, 'b')?.name).toBe('Technogym');
+  });
+
   it('keep their sessions apart, also from those without a machine', () => {
     const all = [entry(), entry('gone'), entry('a'), entry('b')];
     expect(all.map(isOn(two, 'b'))).toEqual([false, false, false, true]);

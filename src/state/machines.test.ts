@@ -141,3 +141,38 @@ describe('workouts from before the exercise had machines', () => {
     expect(openWorkouts(now())).toBe(2);
   });
 });
+
+describe('an exercise with machines that is set to free weights', () => {
+  const changed: Exercise = { ...fly, loadType: 'barbell' };
+  beforeEach(() => {
+    exercises.value = [changed, press];
+    templates.value = [routine([{ id: 's', exerciseIds: ['fly'], machines: { fly: 'a' } }])];
+  });
+
+  it('offers no machines and continues from the last workout, whatever its machine was', () => {
+    expect(machineChoices(changed)).toEqual([]);
+    expect(defaultMachine(changed)).toBeUndefined();
+    startWorkout(templates.value[0]);
+    expect(entry().machineId).toBeUndefined();
+    expect(weights()).toEqual([40]);
+  });
+
+  it('has everything back when it is set back', () => {
+    startWorkout(templates.value[0]);
+    toggleRow(entry().id, rowsOf(activeWorkout.value!, entry())[0].key);
+    finishWorkout();
+    exercises.value = [fly, press];
+    expect(machineChoices(fly).map((c) => c.name)).toEqual(['Gym80', 'Technogym', 'No machine yet']);
+    startWorkout(templates.value[0]);
+    expect(entry().machineId).toBe('a');
+    expect(weights()).toEqual([55]);
+  });
+
+  // The editor can add a machine before the changed load is saved.
+  it('never counts or moves workouts that already have a machine', () => {
+    expect(openWorkouts(changed)).toBe(0);
+    moveOpenSets('fly', 'b');
+    expect(workouts.value.map((w) => w.entries[0].machineId)).toEqual(['a', 'b']);
+    expect(templates.value[0].slots[0].machines).toEqual({ fly: 'a' });
+  });
+});
