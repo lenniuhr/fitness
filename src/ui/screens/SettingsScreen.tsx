@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
-import { fmtAgo, fmtDate, fmtKg } from '../../core/format';
+import { fmtAgo, fmtDate, fmtKg, fmtTime } from '../../core/format';
 import { newId } from '../../core/ids';
 import { PALETTE_IDS } from '../../core/types';
 import type { Snapshot } from '../../db/db';
@@ -25,7 +25,8 @@ import { RestStepper, Screen, Stepper } from '../components';
 import { PALETTES } from '../palettes';
 import { SwipeRow } from '../SwipeRow';
 
-const APP_VERSION = '0.1.0';
+/** When this version of the app was built, filled in by vite.config.ts. */
+declare const __BUILT_AT__: string;
 
 /**
  * Saves the export. On iPhone the share sheet is the reliable way out of an
@@ -224,7 +225,7 @@ export function SettingsScreen() {
       </div>
 
       <div class="pad small muted" style={{ marginTop: 8, textAlign: 'center' }} onClick={onVersionTap}>
-        Fitness {APP_VERSION} · profile {profileId.value}
+        Version {fmtDate(__BUILT_AT__, true)}, {fmtTime(__BUILT_AT__)} · profile {profileId.value}
         {debugEnabled.value ? ' · debug on' : ''}
       </div>
     </Screen>

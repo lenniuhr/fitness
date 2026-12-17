@@ -7,6 +7,8 @@ export default defineConfig({
   // With './' every asset, the manifest and the service worker resolve next to
   // index.html, so the app works whatever the repository ends up being called.
   base: './',
+  // Shown in Settings, so it is clear which deploy a phone is running.
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     preact(),
     VitePWA({
