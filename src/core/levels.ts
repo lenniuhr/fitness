@@ -145,7 +145,6 @@ export interface AnchorStatus {
   rated: boolean;
   stale: boolean;
   best?: BestSet;
-  lastDone?: string;
   tiers: number[];
   bodyweight: number;
   bodyweightKnown: boolean;
@@ -215,7 +214,6 @@ export function anchorStatus(
     rated: true,
     stale,
     best,
-    lastDone,
   };
 }
 

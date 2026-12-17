@@ -2,11 +2,11 @@
 // wheel of all eight anchors, then per anchor its level, the fill toward the
 // next one with the kg still missing, and the best recent set.
 
-import { fmtLevel, fmtLoad, fmtShortDate } from '../../core/format';
+import { fmtLevel, fmtShortDate } from '../../core/format';
 import { ANCHOR_LABELS, STANDARDS, kgToNextLevel } from '../../core/levels';
 import { anchorStatuses, buff, exercisesById, inspectMode, level, settings } from '../../state/store';
 import { push } from '../../state/nav';
-import { Screen } from '../components';
+import { Screen, SetText } from '../components';
 import { AnchorEmblem } from '../LevelEmblems';
 import { IconLevelUp } from '../icons';
 import { LevelWheel } from '../LevelWheel';
@@ -51,11 +51,12 @@ export function AnchorsScreen() {
                     </span>
                   )}
                 </div>
-                <div class="small muted num">
-                  {s.best
-                    ? `Best ${fmtLoad(s.best.weight, std.load === 'bodyweightPlusAdded')} × ${s.best.reps} · ${s.stale && s.lastDone ? `last done ${fmtShortDate(s.lastDone)}` : fmtShortDate(s.best.at)}`
-                    : 'No set yet in 12 reps or fewer'}
-                </div>
+                {s.best && (
+                  <div class="row-between small muted">
+                    <SetText weight={s.best.weight} reps={s.best.reps} added={std.load === 'bodyweightPlusAdded'} />
+                    <span>{fmtShortDate(s.best.at)}</span>
+                  </div>
+                )}
                 {inspectMode.value && (
                   <div class="inspect" style={{ marginTop: 4 }}>
                     level {s.level.toFixed(3)} · decayed(v2) {s.decayedLevel.toFixed(3)} · tiers {s.tiers.map((t) => t.toFixed(1)).join('/')} · bw {s.bodyweight}

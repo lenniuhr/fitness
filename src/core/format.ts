@@ -75,13 +75,6 @@ export function fmtAgo(iso: string, now: Date): string {
   return `${Math.round(days / 7)} weeks ago`;
 }
 
-/** "80 kg", or for bodyweight lifts "BW", "BW + 5 kg", "BW − 20 kg" (assisted). */
-export function fmtLoad(weight: number, bodyweightLift: boolean): string {
-  if (!bodyweightLift) return `${fmtKg(weight)} kg`;
-  if (weight === 0) return 'BW';
-  return weight > 0 ? `BW + ${fmtKg(weight)} kg` : `BW − ${fmtKg(-weight)} kg`;
-}
-
 /** "80 × 11" with no-break spaces, so a line of sets wraps between sets, never inside one. */
 export function fmtSet(weight: number, reps: number): string {
   return `${fmtKg(weight)}\u00a0×\u00a0${reps}`;

@@ -3,9 +3,10 @@
 
 import { useState } from 'preact/hooks';
 import { entryStart } from '../../core/fatigue';
-import { fmtDate, fmtKg, fmtSet } from '../../core/format';
+import { fmtKg, fmtSet, fmtShortDate } from '../../core/format';
 import { ANCHOR_LABELS, bodyweightAt, epley } from '../../core/levels';
 import { isOn, machineOf } from '../../core/machines';
+import { sessionLine } from '../../core/sessionLine';
 import { workingSets } from '../../core/suggest';
 import { LOAD_TYPE_LABELS, MUSCLE_LABELS } from '../../core/types';
 import { machineChoices, moveOpenSets } from '../../state/machines';
@@ -115,30 +116,46 @@ export function ExerciseDetail(props: { id: string }) {
 
       <div class="section-label">Sessions</div>
       <div class="list">
-        {sessions.map(({ w, e, at }) => (
-          <button key={e.id} class="list-row" onClick={() => push({ kind: 'workoutDetail', id: w.id })}>
-            <div class="grow">
-              <div class="row-between">
-                <span class="name" style={{ fontWeight: 500 }}>
-                  {fmtDate(at)}
-                </span>
-                <Battery bucket={e.fatigueBucket ?? 'fresh'} />
-              </div>
-              <div class="num" style={{ marginTop: 2 }}>
-                {e.sets
-                  .filter((s) => !s.warmup)
-                  .map((s) => fmtSet(s.weight, s.reps))
-                  .join('  ·  ')}
-              </div>
+        {sessions.map(({ w, e, at }) => {
+          const done = workingSets(e.sets);
+          const line = sessionLine(done);
+          return (
+            <button
+              key={e.id}
+              class="list-row session"
+              aria-label={`${fmtShortDate(at)}: ${done.map((s) => fmtSet(s.weight, s.reps)).join(', ')}`}
+              onClick={() => push({ kind: 'workoutDetail', id: w.id })}
+            >
+              <span class="small muted">{fmtShortDate(at)}</span>
+              <span class="num small muted">
+                {ex.loadType === 'bodyweight' && line.weight === 0 ? (
+                  <b>BW</b>
+                ) : (
+                  <>
+                    <b>
+                      {ex.loadType === 'bodyweight' && line.weight > 0 && '+'}
+                      {fmtKg(line.weight).replace('-', '−')}
+                    </b>{' '}
+                    kg
+                  </>
+                )}
+              </span>
+              <span class="reps num">
+                {line.sets.map((s, i) => (
+                  <b key={i} class={s.lighter ? 'lighter' : ''}>
+                    {s.reps}
+                  </b>
+                ))}
+              </span>
+              <Battery bucket={e.fatigueBucket ?? 'fresh'} />
               {inspectMode.value && (
-                <div class="inspect">
-                  fatigue {e.fatigueScore?.toFixed(2) ?? '–'} · best e1RM{' '}
-                  {fmtKg(Math.round(Math.max(...workingSets(e.sets).map((s) => epley(s.weight, s.reps))) * 10) / 10)}
-                </div>
+                <span class="inspect">
+                  fatigue {e.fatigueScore?.toFixed(2) ?? '–'} · best e1RM {fmtKg(Math.round(Math.max(...done.map((s) => epley(s.weight, s.reps))) * 10) / 10)}
+                </span>
               )}
-            </div>
-          </button>
-        ))}
+            </button>
+          );
+        })}
         {sessions.length === 0 && <div class="empty small">Not done yet.</div>}
       </div>
     </Screen>

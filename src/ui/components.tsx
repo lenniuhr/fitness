@@ -194,6 +194,26 @@ export function RestStepper(props: { value: number; min: number; onChange: (sec:
   return <Stepper value={props.value} step={15} min={props.min} max={900} format={fmtClock} parse={parseRest} onChange={props.onChange} />;
 }
 
+/** A set with strong numbers and quiet units: "77.5 kg 11 reps". With `added`, the weight is on top of the body's own. */
+export function SetText(props: { weight: number; reps: number; added?: boolean }) {
+  const { weight, reps } = props;
+  return (
+    <span class="set-text num">
+      <span>
+        {props.added && (weight ? `BW ${weight < 0 ? '−' : '+'} ` : <b>BW</b>)}
+        {(!props.added || weight !== 0) && (
+          <>
+            <b>{fmtKg(props.added ? Math.abs(weight) : weight)}</b> kg
+          </>
+        )}
+      </span>
+      <span>
+        <b>{reps}</b> {reps === 1 ? 'rep' : 'reps'}
+      </span>
+    </span>
+  );
+}
+
 export function Sheet(props: { title?: string; onClose: () => void; children: ComponentChildren }) {
   return (
     <div class="sheet-backdrop" onClick={props.onClose}>

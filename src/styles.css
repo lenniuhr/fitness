@@ -269,6 +269,39 @@ button.list-row:active {
 .chev {
   color: var(--faint);
 }
+/* One session of an exercise: date, weight, reps in columns, battery. All rows
+   are equally high, so the list reads from top to bottom like a table. */
+.list-row.session {
+  display: grid;
+  grid-template-columns: 52px 84px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 10px;
+  min-height: 52px;
+}
+.session b {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+}
+.session .reps {
+  display: flex;
+  overflow: hidden;
+}
+/* Many sets move closer together instead of starting a second line. */
+.session .reps b {
+  flex: 0 1 32px;
+  min-width: 21px;
+  text-align: right;
+}
+.session .reps .lighter {
+  color: var(--muted);
+}
+.session .battery {
+  align-self: center;
+}
+.session .inspect {
+  grid-column: 1 / -1;
+}
 
 .empty {
   padding: 40px 24px;
@@ -1061,6 +1094,19 @@ button.list-row:active {
   fill: var(--text);
 }
 /* What is missing stands at the end of the bar, next to the sign for a level up. */
+/* Strong numbers, quiet units. */
+.set-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  white-space: nowrap;
+}
+.set-text b {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
 .level-progress {
   display: flex;
   align-items: center;
