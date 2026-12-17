@@ -73,11 +73,14 @@ export function unlockAudio() {
 }
 
 /** Three short rising beeps: audible in a noisy gym without being shrill. */
-export function playRestEndSound() {
+export const playRestEndSound = () => playTones([880, 988, 1175]);
+
+/** Short beeps, one after the other. */
+export function playTones(frequencies: number[]) {
   try {
     audio ??= new AudioContext();
     const t0 = audio.currentTime + 0.02;
-    [880, 988, 1175].forEach((freq, i) => {
+    frequencies.forEach((freq, i) => {
       const osc = audio!.createOscillator();
       const gain = audio!.createGain();
       osc.type = 'sine';

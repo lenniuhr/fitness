@@ -196,9 +196,9 @@ export function SettingsScreen() {
         )}
       </div>
 
-      {/* The muscle pictures in the rank emblems are adapted from Z-Anatomy, which asks for this credit. */}
+      {/* The muscle pictures and the stretching figure are adapted from Z-Anatomy, which asks for this credit. */}
       <div class="pad small muted" style={{ marginTop: 32, textAlign: 'center' }}>
-        Muscle pictures adapted from{' '}
+        Muscle and stretching pictures adapted from{' '}
         <a href="https://www.z-anatomy.com" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
           Z-Anatomy
         </a>

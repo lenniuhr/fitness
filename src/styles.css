@@ -624,6 +624,233 @@ button.list-row:active {
 .slot-card .pick {
   font-weight: 600;
 }
+/* ---------- daily stretch ---------- */
+
+.stretch-picture {
+  display: block;
+  object-fit: contain;
+}
+.stretch-picture.thumb {
+  flex: none;
+  width: 56px;
+  height: 48px;
+}
+.stretch-picture.large {
+  width: 100%;
+  height: 200px;
+}
+
+.stretch-card {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 0 16px 20px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+}
+.stretch-card.done {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.stretch-card .top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 44px;
+  font-weight: 650;
+}
+.stretch-card .top .small {
+  font-weight: 400;
+}
+.stretch-card .top b {
+  margin-right: 2px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.chain {
+  display: flex;
+}
+.chain .day {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.chain .today {
+  color: var(--text);
+  font-weight: 650;
+}
+.chain .link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin-bottom: 8px;
+}
+/* The days of a chain touch, so they read as one band that grows brighter. */
+.chain .link.done,
+.chain .link.free {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) var(--from), var(--surface)), color-mix(in srgb, var(--accent) var(--to), var(--surface)));
+  color: var(--text);
+}
+.chain .link.first {
+  border-radius: 22px 0 0 22px;
+}
+.chain .link.last {
+  border-radius: 0 22px 22px 0;
+}
+.chain .link.first.last {
+  border-radius: 22px;
+}
+/* A missed day: a small dot, without the band when the chain is broken. */
+.chain .link.none:empty::after,
+.chain .link.free i {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.chain .link.free i {
+  background: color-mix(in srgb, var(--text) 60%, transparent);
+}
+.chain .play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 0 0 4px var(--surface-2);
+}
+
+.stretch-run {
+  z-index: 60;
+  align-items: center;
+  padding: calc(14px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
+}
+.stretch-run > * {
+  flex: none;
+  width: 100%;
+  max-width: 440px;
+}
+.stretch-run .bars {
+  display: flex;
+  gap: 4px;
+}
+.stretch-run .bars > i {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+.stretch-run .bars > i > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.stretch-run .row-between {
+  margin-left: -20px;
+}
+.stretch-run .row-between .small {
+  margin-right: -12px;
+}
+.stretch-run .figure {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 340px;
+}
+.stretch-run .figure .stretch-picture {
+  width: 100%;
+  height: 100%;
+}
+.stretch-run .text {
+  margin-top: 12px;
+  text-align: center;
+}
+.stretch-run .text .accent {
+  min-height: 22px;
+  font-weight: 600;
+}
+.stretch-run .name {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.stretch-run .ring {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  margin: 12px 0 20px;
+}
+.stretch-run .ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.stretch-run .ring circle {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 10;
+}
+.stretch-run .ring circle.left {
+  stroke: var(--accent);
+}
+.stretch-run .ring.pause circle.left {
+  stroke: var(--muted);
+}
+.stretch-run .ring span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  font-weight: 750;
+}
+.stretch-run .controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin-top: auto;
+}
+.stretch-run .controls .main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.stretch-run .sheet-backdrop {
+  max-width: none;
+}
+.stretch-run.finished {
+  justify-content: center;
+  text-align: center;
+}
+.stretch-run .count {
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.stretch-run .band {
+  margin: 34px 0 auto;
+}
+.stretch-run.finished .count {
+  margin-top: auto;
+}
+
 /* ---------- rest timer bar ---------- */
 
 .rest-bar {

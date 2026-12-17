@@ -1,5 +1,5 @@
 // App shell: three tabs (Home, Workout, Profile), each with its own screen stack,
-// and the running workout as a full-screen layer on top.
+// and the running workout or daily stretch as a full-screen layer on top.
 
 import { useEffect } from 'preact/hooks';
 import { MAIN_PROFILE, debugEnabled, errorMessage, initialProfile, loadProfile, profileId, ready, reportError, settings } from './state/store';
@@ -14,8 +14,10 @@ import { ExerciseDetail } from './ui/screens/ExerciseDetail';
 import { WorkoutScreen } from './ui/screens/WorkoutScreen';
 import { TemplateEditor } from './ui/screens/TemplateEditor';
 import { ExerciseEditor } from './ui/screens/ExerciseEditor';
+import { StretchEditor } from './ui/screens/StretchEditor';
 import { SettingsScreen } from './ui/screens/SettingsScreen';
 import { WorkoutBar, WorkoutLayer } from './ui/workout/WorkoutView';
+import { StretchLayer } from './ui/stretch/StretchLayer';
 import { RestWatcher } from './ui/workout/RestBar';
 import { DebugPanel } from './debug/DebugPanel';
 import { applyPalette, paletteReady } from './ui/palettes';
@@ -34,6 +36,8 @@ function renderView(v: View) {
       return <ExerciseDetail id={v.id} />;
     case 'templateEditor':
       return <TemplateEditor id={v.id} />;
+    case 'stretchEditor':
+      return <StretchEditor />;
     case 'exerciseEditor':
       return <ExerciseEditor id={v.id} />;
   }
@@ -95,6 +99,7 @@ export function App() {
         </div>
       </nav>
       <WorkoutLayer />
+      <StretchLayer />
       <RestWatcher />
       {debugEnabled.value && <DebugPanel />}
       {errorMessage.value && (

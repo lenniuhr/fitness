@@ -1,9 +1,12 @@
-// Keeps the screen on while a workout runs, so the rest timer stays visible and
+// Keeps the screen on while a workout or the daily stretch runs, so the timer stays visible and
 // its sound can play (a locked iPhone suspends the page). iOS releases the lock
 // whenever the app is hidden, so it is requested again on every return.
 
 import { effect } from '@preact/signals';
 import { activeWorkout } from './store';
+import { stretchRun } from './stretch';
+
+const needed = () => !!activeWorkout.value || !!stretchRun.value;
 
 let sentinel: WakeLockSentinel | null = null;
 
@@ -28,11 +31,11 @@ async function release() {
 
 export function startWakeLockManager() {
   effect(() => {
-    if (activeWorkout.value) void acquire();
+    if (needed()) void acquire();
     else void release();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && activeWorkout.value) void acquire();
+    if (document.visibilityState === 'visible' && needed()) void acquire();
   });
 }
 

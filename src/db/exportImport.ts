@@ -5,7 +5,7 @@
 // timestamps as ISO strings and weights as plain kg numbers, and keeps each
 // logged exercise's raw fatigue score and bucket. Everything runs offline.
 
-import { DEFAULT_SETTINGS, LOAD_TYPES, MUSCLES, PALETTE_IDS, type Settings } from '../core/types';
+import { DEFAULT_SETTINGS, DEFAULT_STRETCHING, LOAD_TYPES, MUSCLES, PALETTE_IDS, type Settings } from '../core/types';
 import { RECORD_STORES, type RecordStore, type Snapshot } from './db';
 
 export const EXPORT_FORMAT = 'fitness-export';
@@ -57,6 +57,8 @@ const CHECKS: Record<RecordStore, (r: Record<string, unknown>) => boolean> = {
   bodyweight: (r) => isDate(r.date) && isNumber(r.kg),
 };
 
+const isStretching = (s: unknown) => isObject(s) && isNumber(s.pauseSec) && isListOf(s.items, (i) => isObject(i) && isText(i.id) && isNumber(i.sec)) && isListOf(s.days, isText);
+
 /** Damaged or missing settings fall back to their default; they are no reason to refuse a backup. */
 function readSettings(raw: Partial<Settings> | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...raw };
@@ -64,6 +66,7 @@ function readSettings(raw: Partial<Settings> | undefined): Settings {
   if (!Number.isInteger(s.workoutsPerWeek) || s.workoutsPerWeek < 1 || s.workoutsPerWeek > 7) s.workoutsPerWeek = DEFAULT_SETTINGS.workoutsPerWeek;
   if (!isNumber(s.libraryVersion)) delete s.libraryVersion;
   if (!isOneOf(s.palette, PALETTE_IDS)) s.palette = DEFAULT_SETTINGS.palette;
+  if (!isStretching(s.stretching)) s.stretching = DEFAULT_STRETCHING;
   return s;
 }
 

@@ -37,7 +37,7 @@ export default defineConfig({
       workbox: {
         // Precache everything the build emits: the app must work fully
         // offline after the first visit, including in a gym basement.
-        globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,json,webmanifest}'],
       },
     }),
   ],

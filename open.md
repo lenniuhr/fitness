@@ -2,13 +2,10 @@
 
 Left over from the workout notes of December 2026.
 
-## 1. Stretching goal and stretching routines
+## 1. The stretching figure needs another round
 
-Not designed yet. To decide:
-
-- How a stretch is logged, for example as a timed hold.
-- What counts towards the weekly goal.
-- How stretching routines sit next to the workout routines.
+The first version is in the app. Known flaws: the fingers stay spread when the
+hands hold a foot, and some hands do not lie flat on the mat.
 
 ## 2. The upper back level rests on a machine
 

@@ -59,6 +59,26 @@ export const IconGrip = (p: P) => (
     <path d="M9 7h.01M15 7h.01M9 12h.01M15 12h.01M9 17h.01M15 17h.01" />
   </Svg>
 );
+export const IconPlay = (p: P) => (
+  <Svg {...p}>
+    <path d="M8 5l11 7-11 7z" fill="currentColor" />
+  </Svg>
+);
+export const IconPause = (p: P) => (
+  <Svg {...p} stroke-width={3}>
+    <path d="M8 5v14M16 5v14" />
+  </Svg>
+);
+export const IconNext = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 5l9 7-9 7zM18.5 5v14" />
+  </Svg>
+);
+export const IconPrevious = (p: P) => (
+  <Svg {...p}>
+    <path d="M18 5l-9 7 9 7zM5.5 5v14" />
+  </Svg>
+);
 export const IconDots = (p: P) => (
   <Svg {...p} stroke-width={3.2}>
     <path d="M5 12h.01M12 12h.01M19 12h.01" />

@@ -163,11 +163,28 @@ export interface BodyweightEntry {
 export const PALETTE_IDS = ['blue', 'green', 'volt', 'orange', 'violet', 'white', 'magenta'] as const;
 export type PaletteId = (typeof PALETTE_IDS)[number];
 
+/** The daily stretch; the stretches themselves are fixed, see core/stretching.ts. */
+export interface Stretching {
+  /** Time to get into the next position. */
+  pauseSec: number;
+  items: { id: string; sec: number }[];
+  /** Every day it was done, as local calendar days: "2026-12-17". */
+  days: string[];
+}
+
+/** WHY 45 s: done daily it gives the calves about 10 minutes per week and the hamstrings more; studies see no further gain beyond that. */
+export const DEFAULT_STRETCHING: Stretching = {
+  pauseSec: 10,
+  items: ['standing-fold', 'downward-dog', 'calf-wall', 'lying-hamstring', 'figure-four', 'seated-fold', 'childs-pose'].map((id) => ({ id, sec: 45 })),
+  days: [],
+};
+
 export interface Settings {
   defaultRestSec: number;
   /** How many workouts a week needs to feed the training buff, 1 to 7. */
   workoutsPerWeek: number;
   palette: PaletteId;
+  stretching: Stretching;
   /** Which one-time updates the exercise library already got, see data/alignAnchors.ts. Absent before the first one. */
   libraryVersion?: number;
   /** When the last JSON export was made, shown in Settings as a nudge to back up. */
@@ -178,4 +195,5 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultRestSec: 120,
   workoutsPerWeek: 3,
   palette: 'blue',
+  stretching: DEFAULT_STRETCHING,
 };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_STRETCHING } from '../core/types';
 import { buildMockProfile } from '../debug/profiles';
 import { buildExport, parseImport } from './exportImport';
 
@@ -52,6 +53,14 @@ describe('reading a backup', () => {
     const goal = (settings: object) => parseImport(JSON.stringify({ ...good(), settings })).settings;
     expect(goal({ defaultRestSec: 90, workoutsPerWeek: 4 })).toMatchObject({ defaultRestSec: 90, workoutsPerWeek: 4 });
     for (const workoutsPerWeek of [undefined, 0, 8, 2.5, '4']) expect(goal({ defaultRestSec: 90, workoutsPerWeek })).toMatchObject({ defaultRestSec: 90, workoutsPerWeek: 3 });
+  });
+
+  it('keeps the stretching, and takes the default for older or damaged files', () => {
+    const read = (stretching?: unknown) => parseImport(JSON.stringify({ ...good(), settings: { stretching } })).settings.stretching;
+    const mine = { pauseSec: 5, items: [{ id: 'childs-pose', sec: 60 }], days: ['2026-12-10'] };
+    expect(read(mine)).toEqual(mine);
+    for (const damaged of [undefined, null, [], { ...mine, pauseSec: '5' }, { ...mine, items: [{ id: 'childs-pose' }] }]) expect(read(damaged)).toEqual(DEFAULT_STRETCHING);
+    expect(read({ ...mine, days: [1] })).toEqual(DEFAULT_STRETCHING);
   });
 
   it('keeps the mark of an updated library, and drops a damaged one', () => {

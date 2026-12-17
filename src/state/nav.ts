@@ -15,6 +15,7 @@ export type View =
   | { kind: 'workoutDetail'; id: string }
   | { kind: 'exerciseDetail'; id: string }
   | { kind: 'templateEditor'; id: string }
+  | { kind: 'stretchEditor' }
   | { kind: 'exerciseEditor'; id?: string };
 
 export const tab = signal<Tab>('home');

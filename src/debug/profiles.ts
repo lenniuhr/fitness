@@ -3,6 +3,7 @@
 
 import { DAY, HOUR, WEEK, clock } from '../core/clock';
 import { recomputeFatigue } from '../core/fatigue';
+import { dayKey } from '../core/stretching';
 import type { Exercise, Template, Workout } from '../core/types';
 import { DEFAULT_SETTINGS } from '../core/types';
 import { seedExercises } from '../data/seedExercises';
@@ -172,6 +173,8 @@ export function buildMockProfile(id: MockProfileId): Snapshot {
     };
   }
 
+  // Stretched on the last 12 days but one.
+  settings.stretching = { ...settings.stretching, days: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => dayKey(new Date(nowMs - n * DAY))) };
   const workouts = hevyLike(exercises, templates);
   if (id === 'midworkout') {
     // A Chest & Biceps session started 25 minutes ago: bench done, incline started.

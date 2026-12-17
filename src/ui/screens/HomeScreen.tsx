@@ -1,13 +1,16 @@
-// Home: the main level, below it the level of every muscle, and the gear for
-// settings. Workouts are started in the Workout tab.
+// Home: the main level, below it the level of every muscle and the daily
+// stretch, and the gear for settings. Workouts are started in the Workout tab.
 
 import { fmtLevel } from '../../core/format';
 import { ANCHOR_LABELS } from '../../core/levels';
+import { totalSec } from '../../core/stretching';
 import { push } from '../../state/nav';
 import { anchorStatuses, buff, level, settings, uber } from '../../state/store';
+import { stretching } from '../../state/stretch';
 import { Screen } from '../components';
 import { IconGear } from '../icons';
 import { AnchorEmblem, LevelEmblem } from '../LevelEmblems';
+import { StretchCard } from '../stretch/StretchChain';
 
 export function HomeScreen() {
   const goal = settings.value.workoutsPerWeek;
@@ -38,6 +41,7 @@ export function HomeScreen() {
           </button>
         ))}
       </div>
+      {stretching.value.items.length > 0 && <StretchCard minutes={Math.round(totalSec(stretching.value) / 60)} />}
     </Screen>
   );
 }

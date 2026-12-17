@@ -1,5 +1,5 @@
-// Workout: start a workout from a routine or an empty one, edit the routines and
-// the exercise library. A routine is what the code calls a template: what a
+// Workout: start a workout from a routine or an empty one, start the daily
+// stretch, edit the routines and the exercise library. A routine is what the code calls a template: what a
 // workout is started from. "Workout" is kept for one session.
 // No automatic "next workout" suggestion, on purpose.
 
@@ -7,10 +7,12 @@ import { useState } from 'preact/hooks';
 import { clock } from '../../core/clock';
 import { fmtAgo } from '../../core/format';
 import { newId } from '../../core/ids';
+import { totalSec } from '../../core/stretching';
 import { reordered } from '../../core/order';
 import { MUSCLES, MUSCLE_LABELS, type Template } from '../../core/types';
 import { openWorkout, push } from '../../state/nav';
 import { activeWorkout, exercises, finishedWorkouts, nowMin, saveTemplate, sortedTemplates } from '../../state/store';
+import { startStretching, stretching } from '../../state/stretch';
 import { startWorkout } from '../../state/workout';
 import { BodyIcon } from '../BodyIcon';
 import { Screen, Segmented, Sheet } from '../components';
@@ -47,6 +49,7 @@ function RoutineList() {
   const list = sortedTemplates.value;
   const now = new Date(nowMin.value);
   const running = activeWorkout.value;
+  const stretches = stretching.value.items.length;
   const lastDone = new Map<string, string>();
   for (const w of finishedWorkouts.value) if (w.templateId && !lastDone.has(w.templateId)) lastDone.set(w.templateId, w.startedAt);
 
@@ -123,6 +126,25 @@ function RoutineList() {
         })}
       </div>
       {list.length === 0 && <div class="empty small">No routines yet. A routine is a list of exercises in the order you do them.</div>}
+      <div class="section-label" style={{ marginTop: 28 }}>
+        Stretching
+      </div>
+      <div class="list">
+        <div class="routine">
+          <button class="main" onClick={() => push({ kind: 'stretchEditor' })} aria-label="Edit the daily stretch">
+            <div class="name">Daily stretch</div>
+            <div class="small muted">
+              {stretches} {stretches === 1 ? 'stretch' : 'stretches'} · {Math.round(totalSec(stretching.value) / 60)} min
+            </div>
+          </button>
+          <button class="btn" onClick={startStretching} disabled={stretches === 0} aria-label="Start the daily stretch">
+            Start
+          </button>
+          <button class="icon-btn muted" onClick={() => push({ kind: 'stretchEditor' })} aria-label="Edit the daily stretch">
+            <IconDots size={20} />
+          </button>
+        </div>
+      </div>
       {menuFor && (
         <Sheet title={menuFor.name} onClose={() => setMenuFor(null)}>
           <button class="list-row" onClick={() => edit(menuFor)}>
